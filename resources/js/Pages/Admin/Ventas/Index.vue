@@ -480,7 +480,7 @@ const actualizarResumen = () => {
                                                 v-for="cliente in listClientes"
                                                 :key="cliente.id"
                                                 :value="cliente.id"
-                                                :label="`${item.nombre} - ${item.tipo_documento?.nombre ?? ''}: ${item.nro_documento}`"
+                                                :label="`${cliente.nombre} - ${cliente.tipo_documento?.nombre ?? ''}: ${cliente.nro_documento}`"
                                             />
                                         </el-select>
                                     </div>
