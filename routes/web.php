@@ -330,6 +330,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     );
 
     // VENTAS
+    Route::get("ventas/resumen", [VentaController::class, 'resumen'])->name("ventas.resumen");
     Route::get("ventas/paginado", [VentaController::class, 'paginado'])->name("ventas.paginado");
     Route::get("ventas/eliminados", [VentaController::class, 'eliminados'])->name("ventas.eliminados");
     Route::get("ventas/paginado_eliminados", [VentaController::class, 'paginado_eliminados'])->name("ventas.paginado_eliminados");

@@ -645,6 +645,9 @@ onMounted(() => {
         almacen_id.value = form.almacen_id;
         cargarProductos();
         buscarClientes(form.cliente.nombre);
+        form.venta_detalles = form.venta_detalles.map((elem) => {
+            return { ...elem, cantidad_aux: elem.cantidad };
+        });
     }
 });
 </script>

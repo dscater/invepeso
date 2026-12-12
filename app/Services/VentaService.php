@@ -54,6 +54,52 @@ class VentaService
         $ventas = $ventas->get();
         return $ventas;
     }
+
+
+    public function resumen(
+        $cliente_id = "",
+        $tipo_venta = "",
+        $fecha_ini = "",
+        $fecha_fin = "",
+    ) {
+        $ventas = Venta::select("ventas.*")
+            ->where("status", 1);
+
+        if (Auth::user()->tipo != 'ADMINISTRACIÓN') {
+            $ventas->where("almacen_id", Auth::user()->almacen_id);
+        }
+
+        if ($cliente_id) {
+            $ventas->where("cliente_id", $cliente_id);
+        }
+
+        if ($tipo_venta) {
+            $ventas->where("tipo_venta", $tipo_venta);
+        }
+
+        if ($fecha_ini && $fecha_fin) {
+            $ventas->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
+        }
+
+        $total_cancelado = (clone $ventas)
+            ->sum("total_cancelado");
+
+        $total_saldo = (clone $ventas)
+            ->sum("saldo");
+
+        $total_efectivo = (clone $ventas)
+            ->sum("cancelado_efectivo");
+
+        $total_qr = (clone $ventas)
+            ->sum("cancelado_qr");
+
+        return [
+            "total_cancelado" => $total_cancelado,
+            "total_saldo" => $total_saldo,
+            "total_efectivo" => $total_efectivo,
+            "total_qr" => $total_qr,
+        ];
+    }
     /**
      * Lista de ventas paginado con filtros
      *
@@ -64,8 +110,17 @@ class VentaService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        string $fecha_ini,
+        string $fecha_fin,
+        string $cliente_id,
+        string $tipo_venta,
+        array $columnsSerachLike = [],
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $ventas = Venta::with([
             "sucursal:id,nombre",
             "almacen:id,nombre",
@@ -80,20 +135,6 @@ class VentaService
             $ventas->where("sucursal_id", Auth::user()->sucursal_id);
         }
 
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $ventas->where("ventas.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $ventas->whereBetween("ventas.$key", $value);
-            }
-        }
-
         // Búsqueda en múltiples columnas con LIKE
         if (!empty($search) && !empty($columnsSerachLike)) {
             $ventas->where(function ($query) use ($search, $columnsSerachLike) {
@@ -102,6 +143,18 @@ class VentaService
                 }
             });
         }
+
+        $ventas->when($fecha_ini && $fecha_fin, function ($q) use ($fecha_ini, $fecha_fin) {
+            $q->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
+        });
+
+        $ventas->when($cliente_id, function ($q) use ($cliente_id) {
+            $q->where("cliente_id", $cliente_id);
+        });
+
+        $ventas->when($tipo_venta, function ($q) use ($tipo_venta) {
+            $q->where("tipo_venta", $tipo_venta);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {
@@ -411,37 +464,39 @@ class VentaService
                 );
             } else {
                 $venta_detalle = VentaDetalle::findOrFail($item["id"]);
-                // REGISTRAR INGRESO STOCK POR MODIFICACIÓN $old_venta
-                $this->kardex_producto_service->registrarMovimiento(
-                    $old_venta->sucursal_id,
-                    $old_venta->almacen_id,
-                    "VENTA DE PRODUCTO",
-                    "INGRESO",
-                    NULL,
-                    $producto,
-                    $venta_detalle->cantidad,
-                    $venta_detalle->precio_final,
-                    "INGRESO POR MODIFICACIÓN DE VENTA",
-                    "VentaDetalle",
-                    $venta_detalle->id,
-                );
+                if ($item["cantidad"] != $item["cantidad_aux"]) {
+                    // REGISTRAR INGRESO STOCK POR MODIFICACIÓN $old_venta
+                    $this->kardex_producto_service->registrarMovimiento(
+                        $old_venta->sucursal_id,
+                        $old_venta->almacen_id,
+                        "VENTA DE PRODUCTO",
+                        "INGRESO",
+                        NULL,
+                        $producto,
+                        $venta_detalle->cantidad,
+                        $venta_detalle->precio_final,
+                        "INGRESO POR MODIFICACIÓN DE VENTA",
+                        "VentaDetalle",
+                        $venta_detalle->id,
+                    );
 
-                $venta_detalle->update($datos_venta_detalle);
+                    $venta_detalle->update($datos_venta_detalle);
 
-                // REGISTRAR EGRESO STOCK
-                $this->kardex_producto_service->registrarMovimiento(
-                    $venta->sucursal_id,
-                    $venta->almacen_id,
-                    "VENTA DE PRODUCTO",
-                    "EGRESO",
-                    NULL,
-                    $producto,
-                    $venta_detalle->cantidad,
-                    $venta_detalle->precio_final,
-                    "SALIDA POR VENTA",
-                    "VentaDetalle",
-                    $venta_detalle->id
-                );
+                    // REGISTRAR EGRESO STOCK
+                    $this->kardex_producto_service->registrarMovimiento(
+                        $venta->sucursal_id,
+                        $venta->almacen_id,
+                        "VENTA DE PRODUCTO",
+                        "EGRESO",
+                        NULL,
+                        $producto,
+                        $venta_detalle->cantidad,
+                        $venta_detalle->precio_final,
+                        "SALIDA POR VENTA",
+                        "VentaDetalle",
+                        $venta_detalle->id
+                    );
+                }
             }
         }
 

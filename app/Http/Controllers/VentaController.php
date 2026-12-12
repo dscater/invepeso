@@ -50,8 +50,27 @@ class VentaController extends Controller
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/Ventas/Index");
+        $tipo_ventas = $this->tipo_venta_service->listado();
+
+
+
+        return Inertia::render("Admin/Ventas/Index", [
+            "tipo_ventas" => $tipo_ventas
+        ]);
     }
+
+
+    public function resumen(Request $request)
+    {
+        $cliente_id = (string)$request->input("cliente_id", "");
+        $tipo_venta = (string)$request->input("tipo_venta", "");
+        $fecha_ini = (string)$request->input("fecha_ini", "");
+        $fecha_fin = (string)$request->input("fecha_fin", "");
+        $resumen = $this->ventaService->resumen($cliente_id, $tipo_venta, $fecha_ini, $fecha_fin);
+        return response()->JSON(["resumen" => $resumen]);
+    }
+
+
     public function buscar(Request $request)
     {
         $request->validate([
@@ -237,15 +256,14 @@ class VentaController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $fecha_ini = (string)$request->input("fecha_ini", "");
+        $fecha_fin = (string)$request->input("fecha_fin", "");
+        $cliente_id = (string)$request->input("cliente_id", "");
+        $tipo_venta = (string)$request->input("tipo_venta", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
-        $columnsSerachLike = [
-            "nombre",
-            "descripcion",
-        ];
-        $columnsFilter = [];
-        $columnsBetweenFilter = [];
+        $columnsSerachLike = [];
         $arrayOrderBy = [];
         if ($orderBy && $orderAsc) {
             $arrayOrderBy = [
@@ -253,7 +271,17 @@ class VentaController extends Controller
             ];
         }
 
-        $ventas = $this->ventaService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $ventas = $this->ventaService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $fecha_ini,
+            $fecha_fin,
+            $cliente_id,
+            $tipo_venta,
+            $columnsSerachLike,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $ventas->items(),
             "total" => $ventas->total(),

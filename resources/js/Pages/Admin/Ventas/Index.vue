@@ -5,8 +5,15 @@ import MiTable from "@/Components/MiTable.vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useVentas } from "@/composables/ventas/useVentas";
 import { useAxios } from "@/composables/axios/useAxios";
-import { ref } from "vue";
+import { onBeforeMount, ref } from "vue";
 import Formulario from "./Formulario.vue";
+import { useDate } from "@/composables/useDate.js";
+const props = defineProps({
+    tipo_ventas: {
+        type: Array,
+        default: () => [],
+    },
+});
 const { props: props_page } = usePage();
 
 const { setVenta, limpiarVenta, form } = useVentas();
@@ -51,6 +58,11 @@ const headers = [
         sortable: true,
     },
     {
+        label: "FECHA VENTA",
+        key: "fecha",
+        sortable: true,
+    },
+    {
         label: "FECHA REGISTRO",
         key: "fecha_registro",
         sortable: true,
@@ -70,8 +82,55 @@ const headers = [
 
 const multiSearch = ref({
     search: "",
+    fecha_ini: useDate().getFechaActual(),
+    fecha_fin: useDate().getFechaActual(),
+    cliente_id: "",
+    tipo_venta: "",
     filtro: [],
 });
+
+const listClientes = ref([]);
+const cargandoClientes = ref(false);
+
+let temporizadorClientes = null;
+let ultimaBusqueda = 0;
+
+const buscarClientes = (texto) => {
+    clearTimeout(temporizadorClientes);
+
+    const busqueda = texto?.trim() ?? "";
+    const peticion = ++ultimaBusqueda;
+
+    if (busqueda.length < 2) {
+        listClientes.value = [];
+        cargandoClientes.value = false;
+        return;
+    }
+
+    temporizadorClientes = setTimeout(async () => {
+        cargandoClientes.value = true;
+
+        try {
+            const response = await axios.get("/admin/clientes/buscar", {
+                params: { q: busqueda },
+            });
+
+            // Ignorar respuestas de búsquedas anteriores.
+            if (peticion === ultimaBusqueda) {
+                listClientes.value = response.data;
+            }
+        } catch (error) {
+            if (peticion === ultimaBusqueda) {
+                listClientes.value = [];
+                console.error("Error al buscar clientes:", error);
+            }
+        } finally {
+            if (peticion === ultimaBusqueda) {
+                cargandoClientes.value = false;
+            }
+        }
+    }, 300);
+};
 
 const muestra_formulario = ref(false);
 
@@ -122,6 +181,33 @@ function tablaPreparada() {
 function tablaConError() {
     tablaError.value = true;
 }
+
+const resumen = ref({
+    total_cancelado: 0,
+    total_saldo: 0,
+    total_efectivo: 0,
+    total_qr: 0,
+});
+
+const cargarResumen = async () => {
+    try {
+        const res = await axios.get(route("ventas.resumen"), {
+            params: multiSearch.value,
+        });
+        resumen.value = res.data.resumen;
+    } catch (e) {
+        console.log(e);
+    } finally {
+    }
+};
+
+onBeforeMount(() => {
+    cargarResumen();
+});
+
+const actualizarResumen = () => {
+    cargarResumen();
+};
 </script>
 <template>
     <Head title="Ventas"></Head>
@@ -173,23 +259,230 @@ function tablaConError() {
                             <i class="fa fa-trash-alt"></i> Eliminados/Anulados
                         </Link>
                     </div>
-                    <div class="col-md-8 my-1">
-                        <div class="row justify-content-end">
-                            <div class="col-md-5">
-                                <div class="input-group">
-                                    <input
-                                        type="search"
-                                        v-model="multiSearch.search"
-                                        placeholder="Buscar"
-                                        class="form-control border-1 border-right-0"
-                                    />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default bg-white rounded-0"
-                                            @click="updateDatos"
+
+                    <div class="col-12">
+                        <div class="row g-2">
+                            <!-- TOTAL CANCELADO -->
+                            <div class="col-6 col-lg-3">
+                                <div
+                                    class="card border-0 shadow-sm h-100 bg-success bg-opacity-10"
+                                >
+                                    <div class="card-body p-3">
+                                        <div
+                                            class="d-flex align-items-center justify-content-between mb-2"
                                         >
-                                            <i class="fa fa-search"></i>
-                                        </button>
+                                            <span
+                                                class="text-success fw-semibold small"
+                                            >
+                                                TOTAL CANCELADO
+                                            </span>
+                                            <i
+                                                class="fas fa-wallet text-success fs-4"
+                                            ></i>
+                                        </div>
+                                        <h4 class="fw-bold text-success mb-1">
+                                            Bs.
+                                            {{
+                                                Number(
+                                                    resumen.total_cancelado ||
+                                                        0,
+                                                ).toFixed(2)
+                                            }}
+                                        </h4>
+                                        <small class="text-success">
+                                            Pagos realizados
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TOTAL SALDO -->
+                            <div class="col-6 col-lg-3">
+                                <div
+                                    class="card border-0 shadow-sm h-100"
+                                    style="background-color: #fff8e7"
+                                >
+                                    <div class="card-body p-3">
+                                        <div
+                                            class="d-flex align-items-center justify-content-between mb-2"
+                                        >
+                                            <span
+                                                class="fw-semibold small"
+                                                style="color: #b7791f"
+                                            >
+                                                TOTAL SALDO
+                                            </span>
+                                            <i
+                                                class="fas fa-exclamation-circle fs-4"
+                                                style="color: #d69e36"
+                                            ></i>
+                                        </div>
+                                        <h4
+                                            class="fw-bold mb-1"
+                                            style="color: #946c20"
+                                        >
+                                            Bs.
+                                            {{
+                                                Number(
+                                                    resumen.total_saldo || 0,
+                                                ).toFixed(2)
+                                            }}
+                                        </h4>
+                                        <small style="color: #b7791f">
+                                            Pendiente de pago
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TOTAL EFECTIVO -->
+                            <div class="col-6 col-lg-3">
+                                <div
+                                    class="card border-0 shadow-sm h-100 bg-primary bg-opacity-10"
+                                >
+                                    <div class="card-body p-3">
+                                        <div
+                                            class="d-flex align-items-center justify-content-between mb-2"
+                                        >
+                                            <span
+                                                class="text-primary fw-semibold small"
+                                            >
+                                                TOTAL EFECTIVO
+                                            </span>
+                                            <i
+                                                class="fas fa-money-bill-wave text-primary fs-4"
+                                            ></i>
+                                        </div>
+                                        <h4 class="fw-bold text-primary mb-1">
+                                            Bs.
+                                            {{
+                                                Number(
+                                                    resumen.total_efectivo || 0,
+                                                ).toFixed(2)
+                                            }}
+                                        </h4>
+                                        <small class="text-primary">
+                                            Pagos en efectivo
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TOTAL QR -->
+                            <div class="col-6 col-lg-3">
+                                <div
+                                    class="card border-0 shadow-sm h-100 bg-info bg-opacity-10"
+                                >
+                                    <div class="card-body p-3">
+                                        <div
+                                            class="d-flex align-items-center justify-content-between mb-2"
+                                        >
+                                            <span
+                                                class="text-info fw-semibold small"
+                                            >
+                                                TOTAL QR
+                                            </span>
+                                            <i
+                                                class="fas fa-qrcode text-info fs-4"
+                                            ></i>
+                                        </div>
+                                        <h4 class="fw-bold text-info mb-1">
+                                            Bs.
+                                            {{
+                                                Number(
+                                                    resumen.total_qr || 0,
+                                                ).toFixed(2)
+                                            }}
+                                        </h4>
+                                        <small class="text-info">
+                                            Pagos mediante QR
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12 my-1">
+                        <div class="row justify-content-end g-1">
+                            <div class="col-md-3">
+                                <label class="text-xs">Tipo de Venta</label>
+                                <el-select
+                                    v-model="multiSearch.tipo_venta"
+                                    no-data-text="Sin datos"
+                                    no-match-text="Sin resultados"
+                                    placeholder="Todos"
+                                    filtereable
+                                    clearable
+                                    @change="actualizarResumen"
+                                >
+                                    <el-option
+                                        value=""
+                                        label="Todos"
+                                    ></el-option>
+                                    <el-option
+                                        v-for="item in tipo_ventas"
+                                        :key="item.value"
+                                        :value="item.value"
+                                        :label="item.label"
+                                    ></el-option>
+                                </el-select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="text-xs">Fecha de Venta </label>
+                                <div class="row g-1">
+                                    <div class="col-6">
+                                        <input
+                                            type="date"
+                                            v-model="multiSearch.fecha_ini"
+                                            class="form-control"
+                                            @change="actualizarResumen"
+                                        />
+                                    </div>
+                                    <div class="col-6">
+                                        <input
+                                            type="date"
+                                            v-model="multiSearch.fecha_fin"
+                                            class="form-control"
+                                            @change="actualizarResumen"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="text-xs"
+                                    >Cliente
+                                    <small class="text-muted text-xxs"
+                                        >(Ingresa al menos 2 carácteres)</small
+                                    ></label
+                                >
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fa fa-user-friends"></i>
+                                    </span>
+                                    <div class="form-control border-0 p-0">
+                                        <el-select
+                                            v-model="multiSearch.cliente_id"
+                                            class="w-100 el-select-input-group-left"
+                                            no-data-text="Sin datos"
+                                            no-match-text="Sin resultados"
+                                            loading-text="Buscando..."
+                                            placeholder="Buscar cliente"
+                                            filterable
+                                            remote
+                                            clearable
+                                            :remote-method="buscarClientes"
+                                            :loading="cargandoClientes"
+                                            reserve-keyword
+                                            @change="actualizarResumen"
+                                        >
+                                            <el-option
+                                                v-for="cliente in listClientes"
+                                                :key="cliente.id"
+                                                :value="cliente.id"
+                                                :label="`${cliente.nombre} ${cliente.paterno} ${cliente.materno ?? ''} - ${cliente.ci} ${cliente.ci_exp}`"
+                                            />
+                                        </el-select>
                                     </div>
                                 </div>
                             </div>
@@ -233,6 +526,11 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #fecha="{ item }">
+                                <span class="text-dark text-sm">{{
+                                    item.fecha_hora_t
+                                }}</span>
+                            </template>
                             <template #ubicacion="{ item }">
                                 <span class="text-dark text-sm">{{
                                     item.almacen?.nombre

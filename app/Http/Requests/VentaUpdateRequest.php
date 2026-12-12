@@ -39,7 +39,7 @@ class VentaUpdateRequest extends FormRequest
             "cancelado_efectivo" => "required|decimal:0,2|min:0",
             "cancelado_qr" => "required|decimal:0,2|min:0",
             "venta_detalles" => ["required", new VentaDetalleRule()],
-            "eliminados" => "nullable"
+            "eliminados" => "nullable",
         ];
 
         // if ($this->cancelado > 0) {
