@@ -27,6 +27,8 @@ class VentaCobroUpdateRequest extends FormRequest
             "tipo_pago" => "required",
             "monto_efectivo" => "required|numeric|min:0",
             "monto_qr" => "required|numeric|min:0",
+            "fecha" => "required|date",
+            "hora" => "required",
         ];
     }
 
@@ -40,6 +42,8 @@ class VentaCobroUpdateRequest extends FormRequest
             "monto_qr.required" => "Debes completar el campo de monto qr.",
             "monto_qr.numeric" => "Debes ingresar un valor númerico",
             "monto_qr.min" => "Debes ingresar un valor númerico no puede ser menor :min",
+            "fecha.date" => "Debes ingresar una fecha valida",
+            "hora.required" => "Debes ingresar una hora",
         ];
     }
 }

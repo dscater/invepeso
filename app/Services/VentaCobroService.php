@@ -126,8 +126,8 @@ class VentaCobroService
             "monto_qr" => $datos["monto_qr"],
             "monto_total" => $monto_total,
             "saldo" => 0,
-            "fecha" => date("Y-m-d"),
-            "hora" => date("H:i:s"),
+            "fecha" => $datos["fecha"] ?? date("Y-m-d"),
+            "hora" => $datos["hora"] ?? date("H:i:s"),
             "user_id" => Auth::user()->id,
         ]);
 
@@ -208,8 +208,8 @@ class VentaCobroService
             "monto_qr" => $datos["monto_qr"],
             "monto_total" => $monto_total,
             "saldo" => 0,
-            "fecha" => date("Y-m-d"),
-            "hora" => date("H:i:s"),
+            "fecha" => $datos["fecha"] ?? date("Y-m-d"),
+            "hora" => $datos["hora"] ?? date("H:i:s"),
             "user_id" => Auth::user()->id,
         ]);
 

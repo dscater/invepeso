@@ -1043,6 +1043,15 @@ onMounted(() => {
                         </div>
                         <div class="row">
                             <div class="col-12">
+                                <label class="">Código de Venta </label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    placeholder="Código de Venta (Opcional Automático)"
+                                    v-model="form.codigo_venta"
+                                />
+                            </div>
+                            <div class="col-12">
                                 <div class="row">
                                     <div class="col-6">
                                         <label class="required">Fecha</label>

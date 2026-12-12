@@ -3,6 +3,7 @@ import MiModal from "@/Components/MiModal.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { useAxios } from "@/composables/axios/useAxios";
 import { watch, ref, computed, onMounted, nextTick } from "vue";
+import { useDate } from "@/composables/useDate";
 const { axiosDelete } = useAxios();
 // TOAST
 import { toast } from "vue3-toastify";
@@ -186,8 +187,8 @@ const initialState = {
     monto_efectivo: 0,
     monto_qr: 0,
     monto_total: 0,
-    fecha: "",
-    hora: "",
+    fecha: useDate().getFechaActual(),
+    hora: useDate().getHoraActual(),
     user_id: "",
     _method: "POST",
 };
@@ -396,7 +397,7 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <label
                                             >Monto Efectivo
                                             <i class="fa fa-money-bill"></i
@@ -430,7 +431,7 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <label
                                             >Monto QR
                                             <i class="fa fa-qrcode"></i
@@ -457,32 +458,28 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <!-- <div class="col-md-3">
-                                        <label>Tipo de Pago</label>
-                                        <el-radio-group
-                                            v-model="formCobro.tipo_pago"
-                                            ><el-radio-button
-                                                v-for="item in listTipoPagos"
-                                                :key="item.value"
-                                                :value="item.value"
-                                            >
-                                                <i :class="item.icon"></i>
-                                                {{
-                                                    item.label
-                                                }}</el-radio-button
-                                            >
-                                        </el-radio-group>
-                                        <ul
-                                            v-if="formCobro.errors?.monto"
-                                            class="d-block text-danger list-unstyled"
-                                        >
-                                            <li class="parsley-required">
-                                                {{ formCobro.errors?.monto }}
-                                            </li>
-                                        </ul>
-                                    </div> -->
+                                    <div class="col-md-8">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <label>Fecha de Pago</label>
+                                                <input
+                                                    type="date"
+                                                    v-model="formCobro.fecha"
+                                                    class="form-control"
+                                                />
+                                            </div>
+                                            <div class="col-6">
+                                                <label>Hora de Pago</label>
+                                                <input
+                                                    type="time"
+                                                    v-model="formCobro.hora"
+                                                    class="form-control"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                     <div
-                                        class="col-md-2 d-flex align-items-end"
+                                        class="col-md-4 d-flex align-items-end mt-1"
                                     >
                                         <button
                                             :disabled="enviando"

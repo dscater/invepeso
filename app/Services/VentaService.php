@@ -252,7 +252,7 @@ class VentaService
             }
         }
 
-        $venta = Venta::create([
+        $datos_venta = [
             "sucursal_id" => $almacen->sucursal_id,
             "almacen_id" => $almacen->id,
             "cliente_id" => $cliente->id,
@@ -272,10 +272,16 @@ class VentaService
             "hora" => $datos["hora"] ?? date("H:i:s"),
             "fecha_registro" => date("Y-m-d"),
             "user_id" => Auth::user()->id
-        ]);
+        ];
+        if ($datos["codigo_venta"]) {
+            $datos_venta["codigo_venta"] = $datos["codigo_venta"];
+        }
+        $venta = Venta::create($datos_venta);
 
-        $venta->codigo_venta = "V" . $venta->id;
-        $venta->save();
+        if (!$datos["codigo_venta"]) {
+            $venta->codigo_venta = "V" . $venta->id;
+            $venta->save();
+        }
         foreach ($datos["venta_detalles"] as $item) {
             $datos_venta_detalle = [
                 "venta_id" => $venta->id,
@@ -413,6 +419,12 @@ class VentaService
             "fecha" => $datos["fecha"] ?? date("Y-m-d"),
             "hora" => $datos["hora"] ?? date("H:i:s"),
         ];
+        if ($datos["codigo_venta"]) {
+            $datos_update["codigo_venta"] = $datos["codigo_venta"];
+        } else {
+            $datos_update["codigo_venta"] = "V" . $venta->id;
+        }
+
         if ($datos["fecha"]) {
             $datos_update["fecha"] = $datos["fecha"];
         }

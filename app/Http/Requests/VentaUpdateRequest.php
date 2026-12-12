@@ -24,6 +24,7 @@ class VentaUpdateRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
+            "codigo_venta" => "nullable",
             "almacen_id" => "required",
             "cliente_id" => "required",
             "fecha" => "required|date",
