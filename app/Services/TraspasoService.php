@@ -8,6 +8,7 @@ use App\Services\HistorialAccionService;
 use App\Models\Traspaso;
 use App\Models\TraspasoDetalle;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -107,6 +108,9 @@ class TraspasoService
     {
         $almacen_origen = Almacen::findOrFail($datos["almacen_origen_id"]);
         $almacen_destino = Almacen::findOrFail($datos["almacen_destino_id"]);
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
         $traspaso = Traspaso::create([
             "sucursal_origen_id" => $almacen_origen->sucursal_id,
             "almacen_origen_id" => $almacen_origen->id,
@@ -114,7 +118,11 @@ class TraspasoService
             "almacen_destino_id" => $almacen_destino->id,
             "cantidad" => $datos["cantidad"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
-            "fecha_registro" => date("Y-m-d"),
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
+            "fecha_tras" => $datos["fecha_tras"] ?? NULL,
+            "hora_tras" => $datos["hora_tras"] ?? NULL,
+            "fecha_registro" => $fecha_actual,
             "user_id" => Auth::user()->id,
         ]);
 
@@ -175,14 +183,297 @@ class TraspasoService
     public function actualizar(array $datos, Traspaso $traspaso): Traspaso
     {
         $old_traspaso = clone $traspaso;
+        $old_traspaso = $old_traspaso->loadMissing(["traspaso_detalles"]);
+        $almacen_origen = Almacen::findOrFail($datos["almacen_origen_id"]);
+        $almacen_destino = Almacen::findOrFail($datos["almacen_destino_id"]);
 
-        $traspaso->update([
-            "nombre" => mb_strtoupper($datos["nombre"]),
-            "ventas" => $datos["ventas"],
-            "activo" => $datos["activo"],
-            "descripcion" => mb_strtoupper($datos["descripcion"]) ?? null,
-        ]);
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+        $datos_update = [
+            "sucursal_origen_id" => $almacen_origen->sucursal_id,
+            "almacen_origen_id" => $almacen_origen->id,
+            "sucursal_destino_id" => $almacen_destino->sucursal_id,
+            "almacen_destino_id" => $almacen_destino->id,
+            "cantidad" => $datos["cantidad"],
+            "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
+            "fecha_tras" => $datos["fecha_tras"] ?? NULL,
+            "hora_tras" => $datos["hora_tras"] ?? NULL,
+        ];
+        $traspaso->update($datos_update);
 
+        foreach ($datos["traspaso_detalles"] as $item) {
+
+            $dato_traspaso_detalle = [
+                "traspaso_id" => $traspaso->id,
+                "producto_id" => $item["producto_id"],
+                "cantidad" => $item["cantidad"],
+            ];
+
+            /* DETALLE NUEVO */
+            if ($item["id"] == 0) {
+
+                $traspaso_detalle = TraspasoDetalle::create(
+                    $dato_traspaso_detalle
+                );
+
+                $producto = Producto::findOrFail(
+                    $traspaso_detalle->producto_id
+                );
+
+                // REGISTRAR EGRESO EN ALMACÉN DE ORIGEN
+                $this->kardex_producto_service->registrarMovimiento(
+                    $traspaso->sucursal_origen_id,
+                    $traspaso->almacen_origen_id,
+                    "TRASPASO DE PRODUCTOS",
+                    "EGRESO",
+                    NULL,
+                    $producto,
+                    $traspaso_detalle->cantidad,
+                    $producto->precio_compra,
+                    $traspaso->descripcion,
+                    "TraspasoDetalle",
+                    $traspaso_detalle->id
+                );
+
+                // REGISTRAR INGRESO EN ALMACÉN DE DESTINO
+                $this->kardex_producto_service->registrarMovimiento(
+                    $traspaso->sucursal_destino_id,
+                    $traspaso->almacen_destino_id,
+                    "TRASPASO DE PRODUCTOS",
+                    "INGRESO",
+                    NULL,
+                    $producto,
+                    $traspaso_detalle->cantidad,
+                    $producto->precio_compra,
+                    $traspaso->descripcion,
+                    "TraspasoDetalle",
+                    $traspaso_detalle->id
+                );
+
+                continue;
+            }
+
+            /* DETALLE EXISTENTE */
+            $traspaso_detalle = TraspasoDetalle::with("producto")
+                ->where("traspaso_id", $traspaso->id)
+                ->findOrFail($item["id"]);
+
+            /*
+            |--------------------------------------------------------------------------
+            | Guardar los valores anteriores antes de actualizar
+            |--------------------------------------------------------------------------
+            */
+
+            $producto_anterior = $traspaso_detalle->producto;
+
+            $producto_id_anterior = (int) $traspaso_detalle->producto_id;
+            $producto_id_nuevo = (int) $item["producto_id"];
+
+            $cantidad_anterior = (float) $traspaso_detalle->cantidad;
+            $cantidad_nueva = (float) $item["cantidad"];
+
+            /*
+            |--------------------------------------------------------------------------
+            | Validar cambios del detalle y del traspaso
+            |--------------------------------------------------------------------------
+            */
+
+            $producto_modificado =
+                $producto_id_anterior != $producto_id_nuevo;
+
+            $cantidad_modificada =
+                $cantidad_anterior != $cantidad_nueva;
+
+            $sucursal_origen_modificada =
+                $old_traspaso->sucursal_origen_id != $traspaso->sucursal_origen_id;
+
+            $almacen_origen_modificado =
+                $old_traspaso->almacen_origen_id != $traspaso->almacen_origen_id;
+
+            $sucursal_destino_modificada =
+                $old_traspaso->sucursal_destino_id != $traspaso->sucursal_destino_id;
+
+            $almacen_destino_modificado =
+                $old_traspaso->almacen_destino_id != $traspaso->almacen_destino_id;
+
+            $kardex_modificado =
+                $producto_modificado ||
+                $cantidad_modificada ||
+                $sucursal_origen_modificada ||
+                $almacen_origen_modificado ||
+                $sucursal_destino_modificada ||
+                $almacen_destino_modificado;
+
+            /*
+            |--------------------------------------------------------------------------
+            | Si no cambió producto, cantidad, sucursal ni almacenes,
+            | no se actualiza el kardex
+            |--------------------------------------------------------------------------
+            */
+
+            if (!$kardex_modificado) {
+                continue;
+            }
+            /*
+            |--------------------------------------------------------------------------
+            | Revertir EGRESO anterior del almacén de origen
+            |--------------------------------------------------------------------------
+            */
+            $this->kardex_producto_service->registrarMovimiento(
+                $old_traspaso->sucursal_origen_id,
+                $old_traspaso->almacen_origen_id,
+                "TRASPASO DE PRODUCTOS",
+                "INGRESO",
+                NULL,
+                $producto_anterior,
+                $cantidad_anterior,
+                $producto_anterior->precio_compra,
+                "INGRESO POR MODIFICACIÓN DE TRASPASO",
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Revertir INGRESO anterior del almacén de destino
+            |--------------------------------------------------------------------------
+            */
+            $this->kardex_producto_service->registrarMovimiento(
+                $old_traspaso->sucursal_destino_id,
+                $old_traspaso->almacen_destino_id,
+                "TRASPASO DE PRODUCTOS",
+                "EGRESO",
+                NULL,
+                $producto_anterior,
+                $cantidad_anterior,
+                $producto_anterior->precio_compra,
+                "EGRESO POR MODIFICACIÓN DE TRASPASO",
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Actualizar el detalle
+            |--------------------------------------------------------------------------
+            */
+
+            $traspaso_detalle->update($dato_traspaso_detalle);
+
+            $traspaso_detalle->refresh();
+
+            $producto = Producto::findOrFail(
+                $traspaso_detalle->producto_id
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar nuevo EGRESO en el almacén de origen actual
+            |--------------------------------------------------------------------------
+            */
+
+            $this->kardex_producto_service->registrarMovimiento(
+                $traspaso->sucursal_origen_id,
+                $traspaso->almacen_origen_id,
+                "TRASPASO DE PRODUCTOS",
+                "EGRESO",
+                NULL,
+                $producto,
+                $traspaso_detalle->cantidad,
+                $producto->precio_compra,
+                $traspaso->descripcion,
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar nuevo INGRESO en el almacén de destino actual
+            |--------------------------------------------------------------------------
+            */
+            $this->kardex_producto_service->registrarMovimiento(
+                $traspaso->sucursal_destino_id,
+                $traspaso->almacen_destino_id,
+                "TRASPASO DE PRODUCTOS",
+                "INGRESO",
+                NULL,
+                $producto,
+                $traspaso_detalle->cantidad,
+                $producto->precio_compra,
+                $traspaso->descripcion,
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | DETALLES ELIMINADOS
+        |--------------------------------------------------------------------------
+        */
+
+        if (isset($datos["eliminados"])) {
+
+            foreach ($datos["eliminados"] as $id) {
+
+                $traspaso_detalle = TraspasoDetalle::with("producto")
+                    ->where("traspaso_id", $traspaso->id)
+                    ->findOrFail($id);
+
+                $producto = $traspaso_detalle->producto;
+
+                /*
+                |--------------------------------------------------------------------------
+                | Revertir EGRESO anterior del almacén de origen
+                |--------------------------------------------------------------------------
+                */
+
+                $this->kardex_producto_service->registrarMovimiento(
+                    $old_traspaso->sucursal_origen_id,
+                    $old_traspaso->almacen_origen_id,
+                    "TRASPASO DE PRODUCTOS",
+                    "INGRESO",
+                    NULL,
+                    $producto,
+                    $traspaso_detalle->cantidad,
+                    $producto->precio_compra,
+                    "INGRESO POR ELIMINACIÓN DE TRASPASO",
+                    "TraspasoDetalle",
+                    $traspaso_detalle->id
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | Revertir INGRESO anterior del almacén de destino
+                |--------------------------------------------------------------------------
+                */
+
+                $this->kardex_producto_service->registrarMovimiento(
+                    $old_traspaso->sucursal_destino_id,
+                    $old_traspaso->almacen_destino_id,
+                    "TRASPASO DE PRODUCTOS",
+                    "EGRESO",
+                    NULL,
+                    $producto,
+                    $traspaso_detalle->cantidad,
+                    $producto->precio_compra,
+                    "EGRESO POR ELIMINACIÓN DE TRASPASO",
+                    "TraspasoDetalle",
+                    $traspaso_detalle->id
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | Eliminar detalle
+                |--------------------------------------------------------------------------
+                */
+
+                $traspaso_detalle->delete();
+            }
+        }
         // registrar accion
         $this->historialAccionService->registrarAccion($this->modulo, "MODIFICACIÓN", "ACTUALIZÓ UN TRASPASO DE PRODUCTOS", $old_traspaso, $traspaso->withoutRelations());
 

@@ -145,7 +145,7 @@ class TraspasoController extends Controller
 
     public function edit(Traspaso $traspaso): ResponseInertia
     {
-        $traspaso = $traspaso->load(["salida_detalles.producto", "salida_detalles.tipo_salida"]);
+        $traspaso = $traspaso->load(["traspaso_detalles.producto"]);
 
         $almacens = $this->almacen_service->listado(1);
         $categorias = $this->categoria_service->listado();

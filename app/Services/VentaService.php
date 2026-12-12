@@ -399,7 +399,6 @@ class VentaService
             }
         }
 
-
         $datos_update = [
             "sucursal_id" => $almacen->sucursal_id,
             "almacen_id" => $almacen->id,

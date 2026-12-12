@@ -39,9 +39,12 @@ const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">
-                            Traspaso de Productos
+                        <li class="breadcrumb-item">
+                            <Link :href="route('traspasos.index')"
+                                >Traspaso de Productos</Link
+                            >
                         </li>
+                        <li class="breadcrumb-item active">Nuevo</li>
                     </ol>
                 </div>
                 <!-- /.col -->

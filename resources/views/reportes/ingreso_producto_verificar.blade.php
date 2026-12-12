@@ -167,7 +167,7 @@
             {{ $configuracion->first()->razon_social }}
         </h2>
         <h4 class="texto">ORDEN DE COMPRA</h4>
-        <h4 class="texto">VERIFICACIÓN/RECEPCIÓN</h4>
+        <h4 class="texto">RECEPCIÓN</h4>
         <h4 class="fecha">Expedido: {{ date('d-m-Y') }}</h4>
     </div>
     <table class="info">

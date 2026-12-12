@@ -469,7 +469,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('orden_compra_verificacion_' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('orden_compra_verificacion_' . $ingreso_producto->id . '.pdf');
     }
 
     public function edit(IngresoProducto $ingreso_producto): ResponseInertia

@@ -176,53 +176,7 @@ const filtrarNombres = () => {
     }, 370);
 };
 
-// const cargarAlmacens = async () => {
-//     try {
-//         const res = await axios.get(route("almacens.listado"), {
-//             params: {
-//                 activo: 1,
-//             },
-//         });
-//         listAlmacens.value = res.data.almacens;
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarCategorias = async () => {
-//     try {
-//         const res = await axios.get(route("categorias.listado"));
-//         listCategorias.value = res.data.categorias;
-//         listCategorias.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Categorías",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarMarcas = async () => {
-//     try {
-//         const res = await axios.get(route("marcas.listado"));
-//         listMarcas.value = res.data.marcas;
-//         listMarcas.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Marcas",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-const cargarListas = () => {
-    // cargarAlmacens();
-    // cargarCategorias();
-    // cargarMarcas();
-};
+const cargarListas = () => {};
 
 const agregarProductoTraspaso = async (item) => {
     const stock_total = Number(item.stock_total);
@@ -342,11 +296,19 @@ watch([totalTraspaso], () => {
     form.cantidad = totalTraspaso.value;
 });
 
+watch(listAlmacensDestino, () => {
+    almacen_destino_id.value = form.almacen_destino_id;
+});
+
 onMounted(() => {
-    cargarListas();
-    if (form.id != 0 && form.almacen_origen_id) {
+    // edit
+    if (form.id != 0) {
         almacen_origen_id.value = form.almacen_origen_id;
+        almacen_destino_id.value = form.almacen_destino_id;
         cargarProductos();
+        form.traspaso_detalles = form.traspaso_detalles.map((elem) => {
+            return { ...elem, cantidad_aux: elem.cantidad };
+        });
     }
 });
 </script>
@@ -610,7 +572,7 @@ onMounted(() => {
             </div>
             <div class="col-md-5">
                 <div class="card">
-                    <div class="card-header bg-info">
+                    <div class="card-header bg-info-subtle">
                         <div class="row">
                             <div class="col-12">
                                 <h4 class="card-title pt-1">
@@ -618,13 +580,55 @@ onMounted(() => {
                                     del traspaso
                                 </h4>
                                 <div
-                                    class="float-end badge bg-primary rounded-circle fs-6"
+                                    class="float-end badge bg-info rounded-circle fs-6"
                                 >
                                     {{ form.traspaso_detalles.length }}
                                 </div>
                             </div>
                         </div>
                         <div class="row">
+                            <div class="col-12">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <label class="required"
+                                            >Fecha Registro</label
+                                        >
+                                        <input
+                                            type="date"
+                                            class="form-control"
+                                            v-model="form.fecha"
+                                        />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="">Hora Registro</label>
+                                        <input
+                                            type="time"
+                                            class="form-control"
+                                            v-model="form.hora"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <label class="">Fecha Traspaso</label>
+                                        <input
+                                            type="date"
+                                            class="form-control"
+                                            v-model="form.fecha_tras"
+                                        />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="">Hora Traspaso</label>
+                                        <input
+                                            type="time"
+                                            class="form-control"
+                                            v-model="form.hora_tras"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-12 mt-2">
                                 <label class="required">Almacén Destino</label>
                                 <div class="input-group">
@@ -694,7 +698,6 @@ onMounted(() => {
                             >
                                 <h4 class="fw-bold fs-7">
                                     {{ item.producto.nombre }}
-
                                     <a
                                         href="#"
                                         class="float-end text-sm text-danger text-decoration-none"
@@ -754,13 +757,13 @@ onMounted(() => {
                                     @click.prevent="enviarFormulario"
                                     v-html="textBtn"
                                 ></button>
-                                <button
+                                <!-- <button
                                     type="button"
                                     class="btn btn-default btn-sm w-100 mt-2 border"
                                 >
                                     <i class="fa fa-times"></i> Cancelar
                                     Traspaso
-                                </button>
+                                </button> -->
                             </div>
                         </div>
                     </div>

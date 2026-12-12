@@ -13,6 +13,10 @@ class Traspaso extends Model
         "almacen_destino_id",
         "cantidad",
         "descripcion",
+        "fecha",
+        "hora",
+        "fecha_tras",
+        "hora_tras",
         "fecha_registro",
         "user_id",
     ];

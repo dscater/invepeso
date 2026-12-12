@@ -280,15 +280,13 @@ function tablaConError() {
                                         content="Editar"
                                         placement="left-start"
                                     >
-                                        <button
-                                            :disabled="true"
+                                        <Link
                                             class="btn btn-warning"
-                                            @click="
-                                                setTraspaso(item);
-                                                muestra_formulario = true;
+                                            :href="
+                                                route('traspasos.edit', item.id)
                                             "
                                         >
-                                            <i class="fa fa-pen"></i></button
+                                            <i class="fa fa-pen"></i></Link
                                     ></el-tooltip>
                                 </template>
                                 <template

@@ -26,6 +26,9 @@ const props = defineProps({
 });
 
 const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
+onBeforeMount(() => {
+    setTraspaso(props.traspaso);
+});
 </script>
 <template>
     <Head title="Traspaso de Productos"></Head>
@@ -43,9 +46,12 @@ const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">
-                            Traspaso de Productos
+                        <li class="breadcrumb-item">
+                            <Link :href="route('traspasos.index')"
+                                >Traspaso de Productos</Link
+                            >
                         </li>
+                        <li class="breadcrumb-item active">Editar</li>
                     </ol>
                 </div>
                 <!-- /.col -->

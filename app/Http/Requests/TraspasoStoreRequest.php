@@ -28,6 +28,10 @@ class TraspasoStoreRequest extends FormRequest
             "almacen_destino_id" => "required",
             "cantidad" => "required",
             "descripcion" => "required",
+            "fecha" => "required|date",
+            "hora" => "nullable",
+            "fecha_tras" => "nullable|date",
+            "hora_tras" => "nullable",
             "traspaso_detalles" => ["required", new TraspasoDetalleRule()],
         ];
     }
@@ -40,6 +44,7 @@ class TraspasoStoreRequest extends FormRequest
             "tipo_traspaso_id.required" => "Debes seleccionar el tipo de traspaso",
             "descripcion.required" => "Debes completar la descripción del traspaso",
             "cantidad.required" => "No se encontró el total de la compra",
+            "fecha.required" => "Debes indicar la fecha de registro",
         ];
     }
 }

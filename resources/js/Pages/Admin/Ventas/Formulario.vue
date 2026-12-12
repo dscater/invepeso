@@ -229,78 +229,7 @@ const filtrarNombres = () => {
     }, 370);
 };
 
-// const cargarAlmacens = async () => {
-//     try {
-//         const res = await axios.get(route("almacens.listado"), {
-//             params: {
-//                 activo: 1,
-//             },
-//         });
-//         listAlmacens.value = res.data.almacens;
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarCategorias = async () => {
-//     try {
-//         const res = await axios.get(route("categorias.listado"));
-//         listCategorias.value = res.data.categorias;
-//         listCategorias.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Categorías",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarMarcas = async () => {
-//     try {
-//         const res = await axios.get(route("marcas.listado"));
-//         listMarcas.value = res.data.marcas;
-//         listMarcas.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Marcas",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarTipoVentas = async () => {
-//     try {
-//         const res = await axios.get(route("tipo_ventas.listado"));
-//         listTipoVentas.value = res.data.tipo_ventas;
-//         // tipo_venta_id_default.value = listTipoVentas.value[0]
-//         //     ? listTipoVentas.value[0].id
-//         //     : "";
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarTipoPagos = async () => {
-//     try {
-//         const res = await axios.get(route("tipo_pagos.listado"));
-//         listTipoPagos.value = res.data.tipo_pagos;
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-const cargarListas = () => {
-    // cargarTipoVentas();
-    // cargarTipoPagos();
-    // cargarAlmacens();
-    // cargarCategorias();
-    // cargarMarcas();
-};
+const cargarListas = () => {};
 
 const listClientes = ref([]);
 const cargandoClientes = ref(false);
@@ -639,7 +568,6 @@ const buscarClienteProductos = () => {
 };
 
 onMounted(() => {
-    cargarListas();
     // edit
     if (form.id != 0) {
         almacen_id.value = form.almacen_id;

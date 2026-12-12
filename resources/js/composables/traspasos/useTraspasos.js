@@ -1,5 +1,6 @@
 import { useForm } from "@inertiajs/vue3";
 import { onMounted, ref } from "vue";
+import { useDate } from "../useDate";
 
 export const useTraspasos = () => {
     const initialState = {
@@ -10,6 +11,10 @@ export const useTraspasos = () => {
         almacen_destino_id: "",
         cantidad: "",
         descripcion: "",
+        fecha: useDate().getFechaActual(),
+        hora: useDate().getHoraActual(),
+        fecha_tras: "",
+        hora_tras: "",
         fecha_registro: "",
         user_id: "",
         traspaso_detalles: [],

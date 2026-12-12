@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 18-11-2026 a las 13:40:47
+-- Tiempo de generación: 12-12-2026 a las 20:35:10
 -- Versión del servidor: 8.0.30
--- Versión de PHP: 8.2.22
+-- Versión de PHP: 8.3.27
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -21277,6 +21277,10 @@ CREATE TABLE `traspasos` (
   `almacen_destino_id` bigint UNSIGNED NOT NULL,
   `cantidad` double NOT NULL,
   `descripcion` varchar(900) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha` date DEFAULT NULL,
+  `hora` time DEFAULT NULL,
+  `fecha_tras` date DEFAULT NULL,
+  `hora_tras` time DEFAULT NULL,
   `fecha_registro` date NOT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -21287,8 +21291,8 @@ CREATE TABLE `traspasos` (
 -- Volcado de datos para la tabla `traspasos`
 --
 
-INSERT INTO `traspasos` (`id`, `sucursal_origen_id`, `almacen_origen_id`, `sucursal_destino_id`, `almacen_destino_id`, `cantidad`, `descripcion`, `fecha_registro`, `user_id`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 2, 2, 10, 'TRASPASO DE STOCK', '2026-10-25', 1, '2026-10-25 16:49:07', '2026-10-25 16:49:07');
+INSERT INTO `traspasos` (`id`, `sucursal_origen_id`, `almacen_origen_id`, `sucursal_destino_id`, `almacen_destino_id`, `cantidad`, `descripcion`, `fecha`, `hora`, `fecha_tras`, `hora_tras`, `fecha_registro`, `user_id`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 2, 2, 10, 'TRASPASO DE STOCK', NULL, NULL, NULL, NULL, '2026-10-25', 1, '2026-10-25 16:49:07', '2026-10-25 16:49:07');
 
 -- --------------------------------------------------------
 

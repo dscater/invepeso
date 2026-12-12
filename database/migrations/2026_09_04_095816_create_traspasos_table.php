@@ -19,7 +19,10 @@ return new class extends Migration
             $table->unsignedBigInteger("almacen_destino_id");
             $table->double("cantidad", 8, 2);
             $table->string("descripcion", 900);
-            $table->date("fecha_registro");
+            $table->date("fecha")->nullable();
+            $table->time("hora")->nullable();
+            $table->date("fecha_tras")->nullable();
+            $table->time("hora_tras")->nullable();
             $table->unsignedBigInteger("user_id");
             $table->timestamps();
 
