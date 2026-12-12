@@ -191,7 +191,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('compra_pagos_' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('compra_pagos_' . $ingreso_producto->id . '.pdf');
     }
 
     public function eliminar_pago(IngresoPago $ingreso_pago): JsonResponse|Response
@@ -456,7 +456,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('orden_compra' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('orden_compra' . $ingreso_producto->id . '.pdf');
     }
 
     public function verificar_pdf(IngresoProducto $ingreso_producto)
