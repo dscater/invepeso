@@ -30,7 +30,7 @@ const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
             <div class="row">
                 <div class="col-sm-6">
                     <h3 class="m-0">
-                        <i class="fa fa-boxes"></i> Traspaso de Productos
+                        <i class="fa fa-exchange-alt"></i> Traspaso de Productos
                     </h3>
                 </div>
                 <!-- /.col -->

@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 12-12-2026 a las 20:34:53
+-- Tiempo de generación: 13-12-2026 a las 12:55:39
 -- Versión del servidor: 8.0.30
--- Versión de PHP: 8.3.27
+-- Versión de PHP: 8.2.22
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -744,6 +744,8 @@ CREATE TABLE `salida_productos` (
   `tipo_salida_id` bigint UNSIGNED DEFAULT NULL,
   `cantidad` double(8,2) NOT NULL,
   `descripcion` varchar(800) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha` date DEFAULT NULL,
+  `hora` time DEFAULT NULL,
   `fecha_registro` date NOT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,

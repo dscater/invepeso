@@ -486,13 +486,74 @@ class TraspasoService
      * @param Traspaso $traspaso
      * @return boolean
      */
+
     public function eliminar(Traspaso $traspaso): bool|Exception
     {
         $old_traspaso = clone $traspaso;
+        $old_traspaso = $old_traspaso->loadMissing(["traspaso_detalles.producto"]);
+
+        // RESTABLECER MOVIMIENTOS DE KARDEX
+        foreach ($old_traspaso->traspaso_detalles as $traspaso_detalle) {
+
+            $producto = $traspaso_detalle->producto;
+
+            /*
+        |--------------------------------------------------------------------------
+        | Revertir EGRESO anterior del almacén de origen
+        |--------------------------------------------------------------------------
+        */
+
+            // REGISTRAR INGRESO EN ALMACÉN DE ORIGEN
+            $this->kardex_producto_service->registrarMovimiento(
+                $old_traspaso->sucursal_origen_id,
+                $old_traspaso->almacen_origen_id,
+                "TRASPASO DE PRODUCTOS",
+                "INGRESO",
+                NULL,
+                $producto,
+                $traspaso_detalle->cantidad,
+                $producto->precio_compra,
+                "INGRESO POR ELIMINACIÓN DE TRASPASO",
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+
+            /*
+        |--------------------------------------------------------------------------
+        | Revertir INGRESO anterior del almacén de destino
+        |--------------------------------------------------------------------------
+        */
+
+            // REGISTRAR EGRESO EN ALMACÉN DE DESTINO
+            $this->kardex_producto_service->registrarMovimiento(
+                $old_traspaso->sucursal_destino_id,
+                $old_traspaso->almacen_destino_id,
+                "TRASPASO DE PRODUCTOS",
+                "EGRESO",
+                NULL,
+                $producto,
+                $traspaso_detalle->cantidad,
+                $producto->precio_compra,
+                "EGRESO POR ELIMINACIÓN DE TRASPASO",
+                "TraspasoDetalle",
+                $traspaso_detalle->id
+            );
+
+            // ELIMINAR DETALLE
+            $traspaso_detalle->delete();
+        }
+
+        // ELIMINAR TRASPASO
         $traspaso->delete();
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "ELIMINACIÓN", "ELIMINÓ UN TRASPASO DE PRODUCTOS", $old_traspaso, $traspaso);
+        // REGISTRAR ACCIÓN
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "ELIMINACIÓN",
+            "ELIMINÓ UN TRASPASO DE PRODUCTOS",
+            $old_traspaso,
+            $traspaso
+        );
 
         return true;
     }

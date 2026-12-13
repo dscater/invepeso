@@ -27,6 +27,8 @@ class SalidaProductoStoreRequest extends FormRequest
             "almacen_id" => "required",
             "tipo_salida_id" => "nullable",
             "descripcion" => "nullable",
+            "fecha" => "required|date",
+            "hora" => "nullable",
             "cantidad" => "required",
             "salida_detalles" => ["required", new SalidaDetalleRule()],
         ];
@@ -39,6 +41,7 @@ class SalidaProductoStoreRequest extends FormRequest
             "tipo_salida_id.required" => "Debes seleccionar el tipo de salida",
             "descripcion.required" => "Debes completar este campo",
             "cantidad.required" => "No se encontró el total de la compra",
+            "fecha.required" => "Debes indicar la fecha de registro",
         ];
     }
 }

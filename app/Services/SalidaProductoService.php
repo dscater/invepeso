@@ -9,6 +9,7 @@ use App\Services\HistorialAccionService;
 use App\Models\SalidaProducto;
 use App\Models\TipoSalida;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -96,13 +97,19 @@ class SalidaProductoService
     public function crear(array $datos): SalidaProducto
     {
         $almacen = Almacen::findOrFail($datos["almacen_id"]);
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
         $salida_producto = SalidaProducto::create([
             "sucursal_id" => $almacen->sucursal_id,
             "almacen_id" => $almacen->id,
             "tipo_salida_id" => $datos["tipo_salida_id"],
             "cantidad" => $datos["cantidad"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
-            "fecha_registro" => date("Y-m-d"),
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
+            "fecha_registro" => $fecha_actual,
             "user_id" => Auth::user()->id,
         ]);
 
@@ -146,22 +153,238 @@ class SalidaProductoService
      * @param SalidaProducto $salida_producto
      * @return SalidaProducto
      */
+
     public function actualizar(array $datos, SalidaProducto $salida_producto): SalidaProducto
     {
         $old_salida_producto = clone $salida_producto;
 
+        $almacen = Almacen::findOrFail($datos["almacen_id"]);
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+
+        $cambio_almacen = $old_salida_producto->almacen_id != $almacen->id;
+
         $salida_producto->update([
-            "nombre" => mb_strtoupper($datos["nombre"]),
-            "ventas" => $datos["ventas"],
-            "activo" => $datos["activo"],
-            "descripcion" => mb_strtoupper($datos["descripcion"]) ?? null,
+            "sucursal_id" => $almacen->sucursal_id,
+            "almacen_id" => $almacen->id,
+            "tipo_salida_id" => $datos["tipo_salida_id"],
+            "cantidad" => $datos["cantidad"],
+            "descripcion" => mb_strtoupper($datos["descripcion"] ?? ""),
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
+            "user_id" => Auth::user()->id,
         ]);
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "MODIFICACIÓN", "ACTUALIZÓ UNA SALIDA DE PRODUCTOS", $old_salida_producto, $salida_producto->withoutRelations());
+        // SI CAMBIÓ EL ALMACÉN, RESTABLECER TODO EL STOCK ANTERIOR
+        if ($cambio_almacen) {
+
+            $old_detalles = SalidaDetalle::where("salida_producto_id", $old_salida_producto->id)->get();
+
+            foreach ($old_detalles as $old_detalle) {
+
+                $producto = Producto::findOrFail($old_detalle->producto_id);
+                $tipo_salida = TipoSalida::findOrFail($old_detalle->tipo_salida_id);
+
+                // REGISTRAR INGRESO STOCK AL ALMACÉN ANTERIOR
+                $this->kardex_producto_service->registrarMovimiento(
+                    $old_salida_producto->sucursal_id,
+                    $old_salida_producto->almacen_id,
+                    "SALIDA DE PRODUCTO",
+                    "INGRESO",
+                    NULL,
+                    $producto,
+                    $old_detalle->cantidad,
+                    $producto->precio_compra,
+                    "INGRESO POR MODIFICACIÓN DE SALIDA",
+                    "SalidaDetalle",
+                    $old_detalle->id
+                );
+            }
+
+            // ELIMINAR DETALLES ANTERIORES
+            SalidaDetalle::where("salida_producto_id", $salida_producto->id)->delete();
+
+            // REGISTRAR NUEVOS EGRESOS EN EL NUEVO ALMACÉN
+            foreach ($datos["salida_detalles"] as $item) {
+
+                $salida_detalle = SalidaDetalle::create([
+                    "salida_producto_id" => $salida_producto->id,
+                    "tipo_salida_id" => $item["tipo_salida_id"],
+                    "producto_id" => $item["producto_id"],
+                    "cantidad" => $item["cantidad"],
+                ]);
+
+                $producto = Producto::findOrFail($salida_detalle->producto_id);
+                $tipo_salida = TipoSalida::findOrFail($salida_detalle->tipo_salida_id);
+
+                // VERIFICAR STOCK
+                $verifica_stock = $this->producto_service->verificaStockCantidad(
+                    $salida_producto->sucursal_id,
+                    $salida_producto->almacen_id,
+                    $producto->id,
+                    $salida_detalle->cantidad
+                );
+
+                if (!$verifica_stock[0]) {
+                    throw new Exception("Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]");
+                }
+
+                // REGISTRAR EGRESO STOCK
+                $this->kardex_producto_service->registrarMovimiento(
+                    $salida_producto->sucursal_id,
+                    $salida_producto->almacen_id,
+                    "SALIDA DE PRODUCTO",
+                    "EGRESO",
+                    NULL,
+                    $producto,
+                    $salida_detalle->cantidad,
+                    $producto->precio_compra,
+                    $tipo_salida->nombre,
+                    "SalidaDetalle",
+                    $salida_detalle->id
+                );
+            }
+        } else {
+
+            // ACTUALIZAR DETALLES SIN CAMBIO DE ALMACÉN
+            foreach ($datos["salida_detalles"] as $item) {
+
+                $producto = Producto::findOrFail($item["producto_id"]);
+                $tipo_salida = TipoSalida::findOrFail($item["tipo_salida_id"]);
+
+                $datos_salida_detalle = [
+                    "salida_producto_id" => $salida_producto->id,
+                    "tipo_salida_id" => $item["tipo_salida_id"],
+                    "producto_id" => $item["producto_id"],
+                    "cantidad" => $item["cantidad"],
+                ];
+
+                if ($item["id"] == 0) {
+
+                    // CREAR
+                    $salida_detalle = SalidaDetalle::create($datos_salida_detalle);
+
+                    // VERIFICAR STOCK
+                    $verifica_stock = $this->producto_service->verificaStockCantidad(
+                        $salida_producto->sucursal_id,
+                        $salida_producto->almacen_id,
+                        $producto->id,
+                        $item["cantidad"]
+                    );
+
+                    if (!$verifica_stock[0]) {
+                        throw new Exception("Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]");
+                    }
+
+                    // REGISTRAR EGRESO STOCK
+                    $this->kardex_producto_service->registrarMovimiento(
+                        $salida_producto->sucursal_id,
+                        $salida_producto->almacen_id,
+                        "SALIDA DE PRODUCTO",
+                        "EGRESO",
+                        NULL,
+                        $producto,
+                        $salida_detalle->cantidad,
+                        $producto->precio_compra,
+                        $tipo_salida->nombre,
+                        "SalidaDetalle",
+                        $salida_detalle->id
+                    );
+                } else {
+
+                    $salida_detalle = SalidaDetalle::findOrFail($item["id"]);
+
+                    if ($item["cantidad"] != $item["cantidad_aux"]) {
+
+                        // REGISTRAR INGRESO STOCK POR MODIFICACIÓN
+                        $this->kardex_producto_service->registrarMovimiento(
+                            $old_salida_producto->sucursal_id,
+                            $old_salida_producto->almacen_id,
+                            "SALIDA DE PRODUCTO",
+                            "INGRESO",
+                            NULL,
+                            $producto,
+                            $salida_detalle->cantidad,
+                            $producto->precio_compra,
+                            "INGRESO POR MODIFICACIÓN DE SALIDA",
+                            "SalidaDetalle",
+                            $salida_detalle->id
+                        );
+
+                        $salida_detalle->update($datos_salida_detalle);
+
+                        // VERIFICAR STOCK
+                        $verifica_stock = $this->producto_service->verificaStockCantidad(
+                            $salida_producto->sucursal_id,
+                            $salida_producto->almacen_id,
+                            $producto->id,
+                            $salida_detalle->cantidad
+                        );
+
+                        if (!$verifica_stock[0]) {
+                            throw new Exception("Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]");
+                        }
+
+                        // REGISTRAR EGRESO STOCK
+                        $this->kardex_producto_service->registrarMovimiento(
+                            $salida_producto->sucursal_id,
+                            $salida_producto->almacen_id,
+                            "SALIDA DE PRODUCTO",
+                            "EGRESO",
+                            NULL,
+                            $producto,
+                            $salida_detalle->cantidad,
+                            $producto->precio_compra,
+                            $tipo_salida->nombre,
+                            "SalidaDetalle",
+                            $salida_detalle->id
+                        );
+                    }
+                }
+            }
+        }
+
+        // ELIMINADOS
+        if (isset($datos["eliminados"])) {
+            foreach ($datos["eliminados"] as $id) {
+
+                $salida_detalle = SalidaDetalle::findOrFail($id);
+
+                $producto = Producto::findOrFail($salida_detalle->producto_id);
+
+                // REGISTRAR INGRESO STOCK POR ELIMINACIÓN
+                $this->kardex_producto_service->registrarMovimiento(
+                    $old_salida_producto->sucursal_id,
+                    $old_salida_producto->almacen_id,
+                    "SALIDA DE PRODUCTO",
+                    "INGRESO",
+                    NULL,
+                    $producto,
+                    $salida_detalle->cantidad,
+                    $producto->precio_compra,
+                    "INGRESO POR MODIFICACIÓN DE SALIDA",
+                    "SalidaDetalle",
+                    $salida_detalle->id
+                );
+
+                // ELIMINAR DETALLE
+                $salida_detalle->delete();
+            }
+        }
+
+
+        // REGISTRAR ACCIÓN
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "MODIFICACIÓN",
+            "ACTUALIZÓ UNA SALIDA DE PRODUCTOS",
+            $old_salida_producto,
+            $salida_producto->withoutRelations()
+        );
 
         return $salida_producto;
     }
+
 
     /**
      * Eliminar salida_producto
@@ -169,13 +392,48 @@ class SalidaProductoService
      * @param SalidaProducto $salida_producto
      * @return boolean
      */
+
     public function eliminar(SalidaProducto $salida_producto): bool|Exception
     {
         $old_salida_producto = clone $salida_producto;
+
+        // RESTABLECER STOCK DE TODOS LOS DETALLES
+        $salida_detalles = SalidaDetalle::where("salida_producto_id", $salida_producto->id)->get();
+
+        foreach ($salida_detalles as $salida_detalle) {
+
+            $producto = Producto::findOrFail($salida_detalle->producto_id);
+
+            // REGISTRAR INGRESO STOCK POR ELIMINACIÓN
+            $this->kardex_producto_service->registrarMovimiento(
+                $old_salida_producto->sucursal_id,
+                $old_salida_producto->almacen_id,
+                "SALIDA DE PRODUCTO",
+                "INGRESO",
+                NULL,
+                $producto,
+                $salida_detalle->cantidad,
+                $producto->precio_compra,
+                "INGRESO POR ELIMINACIÓN DE SALIDA",
+                "SalidaDetalle",
+                $salida_detalle->id
+            );
+
+            // ELIMINAR DETALLE
+            $salida_detalle->delete();
+        }
+
+        // ELIMINAR SALIDA
         $salida_producto->delete();
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "ELIMINACIÓN", "ELIMINÓ UNA SALIDA DE PRODUCTOS", $old_salida_producto, $salida_producto);
+        // REGISTRAR ACCIÓN
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "ELIMINACIÓN",
+            "ELIMINÓ UNA SALIDA DE PRODUCTOS",
+            $old_salida_producto,
+            $salida_producto
+        );
 
         return true;
     }

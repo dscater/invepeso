@@ -25,13 +25,14 @@ const props = defineProps({
 const { setSalidaProducto, limpiarSalidaProducto, form } = useSalidaProductos();
 </script>
 <template>
-    <Head title="Salida de Productos"></Head>
+    <Head title="Bajas/Ajustes de Productos"></Head>
     <Content>
         <template #header>
             <div class="row">
                 <div class="col-sm-6">
                     <h3 class="m-0">
-                        <i class="fa fa-boxes"></i> Salida de Productos
+                        <i class="fa fa-minus-circle"></i> Bajas/Ajustes de
+                        Productos
                     </h3>
                 </div>
                 <!-- /.col -->
@@ -40,9 +41,12 @@ const { setSalidaProducto, limpiarSalidaProducto, form } = useSalidaProductos();
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">
-                            Salida de Productos
+                        <li class="breadcrumb-item">
+                            <Link :href="route('salida_productos.index')"
+                                >Bajas/Ajustes de Productos</Link
+                            >
                         </li>
+                        <li class="breadcrumb-item active">Nuevo</li>
                     </ol>
                 </div>
                 <!-- /.col -->

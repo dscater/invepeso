@@ -12,6 +12,8 @@ class SalidaProducto extends Model
         "tipo_salida_id",
         "cantidad",
         "descripcion",
+        "fecha",
+        "hora",
         "fecha_registro",
         "user_id",
     ];

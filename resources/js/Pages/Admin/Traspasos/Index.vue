@@ -36,6 +36,11 @@ const headers = [
         sortable: true,
     },
     {
+        label: "FECHA",
+        key: "fecha",
+        sortable: true,
+    },
+    {
         label: "FECHA REGISTRO",
         key: "fecha_registro",
         sortable: true,
@@ -76,7 +81,7 @@ const updateDatatable = async () => {
 const eliminarTraspaso = (item) => {
     Swal.fire({
         title: "¿Quierés eliminar este registro?",
-        html: `<strong>${item.nombre}</strong>`,
+        html: `<strong>Nro.: ${item.id}</strong><br/>${item.fecha} ${item.hora ?? ""}`,
         showCancelButton: true,
         confirmButtonText: "Si, eliminar",
         cancelButtonText: "No, cancelar",
@@ -116,7 +121,7 @@ function tablaConError() {
             <div class="row">
                 <div class="col-sm-6">
                     <h3 class="m-0">
-                        <i class="fa fa-boxes"></i> Traspaso de Productos
+                        <i class="fa fa-exchange-alt"></i> Traspaso de Productos
                     </h3>
                 </div>
                 <!-- /.col -->
@@ -211,6 +216,12 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #fecha="{ item }">
+                                <span class="text-dark text-sm"
+                                    >{{ item.fecha }}
+                                    {{ item.hora ?? "" }}</span
+                                >
+                            </template>
                             <template #ubicacion_origen="{ item }">
                                 <span class="text-dark text-sm">{{
                                     item.almacen_origen?.nombre

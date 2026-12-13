@@ -30,6 +30,16 @@ const headers = [
         sortable: true,
     },
     {
+        label: "DESCRIPCIÓN",
+        key: "descripcion",
+        sortable: true,
+    },
+    {
+        label: "FECHA BAJA/AJUSTE",
+        key: "fecha",
+        sortable: true,
+    },
+    {
         label: "FECHA REGISTRO",
         key: "fecha_registro",
         sortable: true,
@@ -70,7 +80,7 @@ const updateDatatable = async () => {
 const eliminarSalidaProducto = (item) => {
     Swal.fire({
         title: "¿Quierés eliminar este registro?",
-        html: `<strong>${item.nombre}</strong>`,
+        html: `<strong>${item.fecha} ${item.hora ?? ""}</strong><br/>${item.descripcion ?? ""}`,
         showCancelButton: true,
         confirmButtonText: "Si, eliminar",
         cancelButtonText: "No, cancelar",
@@ -104,13 +114,14 @@ function tablaConError() {
 }
 </script>
 <template>
-    <Head title="Historial de Salidas"></Head>
+    <Head title="Historial de Bajas/Ajustes"></Head>
     <Content>
         <template #header>
             <div class="row">
                 <div class="col-sm-6">
                     <h3 class="m-0">
-                        <i class="fa fa-boxes"></i> Historial de Salidas
+                        <i class="fa fa-minus-circle"></i> Historial de
+                        Bajas/Ajustes
                     </h3>
                 </div>
                 <!-- /.col -->
@@ -120,7 +131,7 @@ function tablaConError() {
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
                         <li class="breadcrumb-item active">
-                            Historial de Salidas
+                            Historial de Bajas/Ajustes
                         </li>
                     </ol>
                 </div>
@@ -142,7 +153,7 @@ function tablaConError() {
                             :href="route('salida_productos.create')"
                             class="btn btn-primary text-sm"
                         >
-                            <i class="fa fa-plus"></i> Nueva Salida
+                            <i class="fa fa-plus"></i> Nueva Baja/Ajuste
                         </Link>
                     </div>
                     <div class="col-md-8 my-1">
@@ -205,6 +216,12 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #fecha="{ item }">
+                                <span class="text-dark text-sm"
+                                    >{{ item.fecha }}
+                                    {{ item.hora ?? "" }}</span
+                                >
+                            </template>
                             <template #ubicacion="{ item }">
                                 <span class="text-dark text-sm">{{
                                     item.almacen?.nombre
@@ -215,7 +232,7 @@ function tablaConError() {
                                 }}</span>
                             </template>
                             <template #cantidad="{ item }">
-                                <span class="fw-bold fs-6 badge bg-warning">{{
+                                <span class="fw-bold fs-6 badge bg-danger">{{
                                     item.cantidad
                                 }}</span>
                             </template>
@@ -241,15 +258,16 @@ function tablaConError() {
                                         content="Editar"
                                         placement="left-start"
                                     >
-                                        <button
-                                            :disabled="true"
+                                        <Link
                                             class="btn btn-warning"
-                                            @click="
-                                                setSalidaProducto(item);
-                                                muestra_formulario = true;
+                                            :href="
+                                                route(
+                                                    'salida_productos.edit',
+                                                    item.id,
+                                                )
                                             "
                                         >
-                                            <i class="fa fa-pen"></i></button
+                                            <i class="fa fa-pen"></i></Link
                                     ></el-tooltip>
                                 </template>
 

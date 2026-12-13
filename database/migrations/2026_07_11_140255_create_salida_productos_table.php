@@ -18,6 +18,8 @@
                 $table->unsignedBigInteger("tipo_salida_id")->nullable();
                 $table->double("cantidad", 8, 2);
                 $table->string("descripcion", 800);
+                $table->date("fecha")->nullable();
+                $table->time("hora")->nullable();
                 $table->date("fecha_registro");
                 $table->unsignedBigInteger("user_id");
                 $table->timestamps();

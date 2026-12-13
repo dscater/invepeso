@@ -224,7 +224,7 @@ const agregarProductoSalida = async (item) => {
         }
         // console.log(item);
         item.cantidad = 1;
-        toast.success("Producto Agregado!!!");
+        toast.success("Producto Agregado!!!", { autoClose: 250 });
         item.stock_total = stock_total - cantidad;
     } catch (e) {
         console.log(e);
@@ -256,13 +256,16 @@ const quitarFila = (item, index) => {
         Number(form.salida_detalles[index].cantidad),
     );
     form.salida_detalles.splice(index, 1);
-    toast.success("Se quitó el producto!!!");
+    toast.success("Se quitó el producto!!!", { autoClose: 250 });
 };
 
 const sumarDetalleEliminado = (producto_id, cantidad) => {
     const item_almacen_origen = listProductoAlmacens.value.find(
         (elem) => elem.id == producto_id,
     );
+    if (!item_almacen_origen) {
+        return;
+    }
     item_almacen_origen.stock_total =
         Number(item_almacen_origen.stock_total) + Number(cantidad);
 };
@@ -300,10 +303,13 @@ watch([totalSalida], () => {
 });
 
 onMounted(() => {
-    cargarListas();
-    if (form.id != 0 && form.almacen_id) {
+    // edit
+    if (form.id != 0) {
         almacen_id.value = form.almacen_id;
         cargarProductos();
+        form.salida_detalles = form.salida_detalles.map((elem) => {
+            return { ...elem, cantidad_aux: elem.cantidad };
+        });
     }
 });
 </script>
@@ -570,7 +576,7 @@ onMounted(() => {
                                                     <div class="col-12 mt-2">
                                                         <button
                                                             type="button"
-                                                            class="btn btn-warning btn-sm fs-8 w-100"
+                                                            class="btn btn-outline-danger btn-sm fs-8 w-100"
                                                             title="Agregar"
                                                             @click.prevent="
                                                                 agregarProductoSalida(
@@ -612,12 +618,12 @@ onMounted(() => {
             </div>
             <div class="col-md-5">
                 <div class="card">
-                    <div class="card-header bg-warning">
+                    <div class="card-header bg-danger-subtle">
                         <div class="row">
                             <div class="col-12">
-                                <h4 class="card-title pt-1">
-                                    <i class="fa fa-clipboard-check"></i> Datos
-                                    de salida
+                                <h4 class="card-title pt-1 text-danger fw-bold">
+                                    <i class="fa fa-clipboard"></i> Información
+                                    de Baja/Ajuste
                                 </h4>
                                 <div
                                     class="float-end badge bg-danger rounded-circle fs-6"
@@ -635,6 +641,7 @@ onMounted(() => {
                                         'parsley-error':
                                             form.errors?.descripcion,
                                     }"
+                                    placeholder="Descripción opcional"
                                     v-model="form.descripcion"
                                     autosize
                                 ></el-input>
@@ -726,7 +733,7 @@ onMounted(() => {
                     </div>
                     <div class="card-body bg6">
                         <div class="row">
-                            <div class="col-12 fw-bolder text-warning fs-5">
+                            <div class="col-12 fw-bolder text-danger fs-5">
                                 Total Productos
                                 <div class="float-end fw-bold fs-4">
                                     {{ totalSalida }}
@@ -744,12 +751,12 @@ onMounted(() => {
                                     @click.prevent="enviarFormulario"
                                     v-html="textBtn"
                                 ></button>
-                                <button
+                                <!-- <button
                                     type="button"
                                     class="btn btn-default btn-sm w-100 mt-2 border"
                                 >
                                     <i class="fa fa-times"></i> Cancelar Salida
-                                </button>
+                                </button> -->
                             </div>
                         </div>
                     </div>

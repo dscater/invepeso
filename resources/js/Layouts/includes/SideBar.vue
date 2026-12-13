@@ -525,7 +525,7 @@ onUnmounted(() => {
                                     permisos == '*' ||
                                     permisos.includes('salida_productos.create')
                                 "
-                                :label="'Salida de Productos'"
+                                :label="'Bajas/Ajustes de Productos'"
                                 :ruta="'salida_productos.create'"
                                 :icon="'fa fa-angle-right'"
                             ></ItemMenu>
@@ -534,7 +534,7 @@ onUnmounted(() => {
                                     permisos == '*' ||
                                     permisos.includes('salida_productos.index')
                                 "
-                                :label="'Historial de Salidas'"
+                                :label="'Historial de Bajas/Ajustes'"
                                 :ruta="'salida_productos.index'"
                                 :icon="'fa fa-angle-right'"
                             ></ItemMenu>

@@ -3,6 +3,7 @@ import Content from "@/Components/Content.vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useSalidaProductos } from "@/composables/salida_productos/useSalidaProductos";
 import Formulario from "./Formulario.vue";
+import { onBeforeMount } from "vue";
 const { props: props_page } = usePage();
 
 const props = defineProps({
@@ -29,6 +30,10 @@ const props = defineProps({
 });
 
 const { setSalidaProducto, limpiarSalidaProducto, form } = useSalidaProductos();
+
+onBeforeMount(() => {
+    setSalidaProducto(props.salida_producto);
+});
 </script>
 <template>
     <Head title="Salida de Productos"></Head>
@@ -37,7 +42,7 @@ const { setSalidaProducto, limpiarSalidaProducto, form } = useSalidaProductos();
             <div class="row">
                 <div class="col-sm-6">
                     <h3 class="m-0">
-                        <i class="fa fa-boxes"></i> Salida de Productos
+                        <i class="fa fa-minus-circle"></i> Salida de Productos
                     </h3>
                 </div>
                 <!-- /.col -->
@@ -46,9 +51,12 @@ const { setSalidaProducto, limpiarSalidaProducto, form } = useSalidaProductos();
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">
-                            Salida de Productos
+                        <li class="breadcrumb-item">
+                            <Link :href="route('salida_productos.index')"
+                                >Bajas/Ajustes de Productos</Link
+                            >
                         </li>
+                        <li class="breadcrumb-item active">Editar</li>
                     </ol>
                 </div>
                 <!-- /.col -->
