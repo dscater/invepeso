@@ -738,9 +738,9 @@ class IngresoProductoService
 
         foreach ($ingreso_producto->ingreso_detalles as $ingreso_detalle) {
             $ingreso_detalle = IngresoDetalle::findOrFail($ingreso_detalle->id);
-            if ($ingreso_detalle->cantidad != $ingreso_detalle->disponible) {
-                // se uso un producto del lote no se puede actualizar
-                throw new Exception("No es posible eliminar el LOTE " . $ingreso_producto->codigo . " porque ya se utilizó el producto " . $ingreso_detalle->producto->nombre);
+            if ($ingreso_detalle->estado_ingreso == 'VERIFICADO') {
+                // se verifico al menos un detale
+                throw new Exception("No es posible eliminar la compra con código " . $ingreso_producto->codigo . " porque ya se verificó el producto " . $ingreso_detalle->producto->nombre);
             }
 
             $producto = Producto::findOrFail($ingreso_detalle->producto_id);
