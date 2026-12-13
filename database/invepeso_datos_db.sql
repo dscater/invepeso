@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 13-12-2026 a las 12:55:14
+-- Tiempo de generación: 13-12-2026 a las 13:53:45
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -10268,6 +10268,8 @@ CREATE TABLE `ingreso_detalles` (
   `cantidad_fisica` double(8,2) DEFAULT NULL,
   `costo` decimal(24,2) NOT NULL,
   `subtotal` decimal(24,2) NOT NULL,
+  `estado_ingreso` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
+  `estado_faltantes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT 'NULL',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -10276,14 +10278,14 @@ CREATE TABLE `ingreso_detalles` (
 -- Volcado de datos para la tabla `ingreso_detalles`
 --
 
-INSERT INTO `ingreso_detalles` (`id`, `ingreso_producto_id`, `tipo_ingreso_id`, `producto_id`, `cantidad`, `verificado`, `faltantes`, `repuesto`, `observacion`, `cantidad_fisica`, `costo`, `subtotal`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 1, 100, 100.30, 0.00, 0.00, NULL, 100.30, 120.00, 12000.00, '2026-10-19 14:24:00', '2026-10-19 14:24:52'),
-(2, 1, 1, 2, 100, 100.00, 0.00, 0.00, NULL, 100.00, 121.00, 12100.00, '2026-10-19 14:24:00', '2026-10-19 14:24:52'),
-(3, 1, 1, 3, 100, 50.00, 40.00, 10.00, NULL, 60.00, 122.00, 12200.00, '2026-10-19 14:24:00', '2026-10-24 20:52:43'),
-(4, 1, 1, 4, 100, 50.00, 0.00, 50.00, NULL, 100.00, 123.00, 12300.00, '2026-10-19 14:24:00', '2026-10-25 14:44:24'),
-(5, 2, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, '2026-10-24 23:39:31', '2026-10-24 23:39:59'),
-(6, 3, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, '2026-10-24 23:40:51', '2026-10-24 23:40:59'),
-(7, 4, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, '2026-10-24 23:49:45', '2026-10-24 23:49:59');
+INSERT INTO `ingreso_detalles` (`id`, `ingreso_producto_id`, `tipo_ingreso_id`, `producto_id`, `cantidad`, `verificado`, `faltantes`, `repuesto`, `observacion`, `cantidad_fisica`, `costo`, `subtotal`, `estado_ingreso`, `estado_faltantes`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 1, 100, 100.30, 0.00, 0.00, NULL, 100.30, 120.00, 12000.00, 'VERIFICADO', 'SIN FALTANTES', '2026-10-19 14:24:00', '2026-10-19 14:24:52'),
+(2, 1, 1, 2, 100, 100.00, 0.00, 0.00, NULL, 100.00, 121.00, 12100.00, 'VERIFICADO', 'SIN FALTANTES', '2026-10-19 14:24:00', '2026-10-19 14:24:52'),
+(3, 1, 1, 3, 100, 50.00, 40.00, 10.00, NULL, 60.00, 122.00, 12200.00, 'VERIFICADO', 'FALTANTES', '2026-10-19 14:24:00', '2026-10-24 20:52:43'),
+(4, 1, 1, 4, 100, 50.00, 0.00, 50.00, NULL, 100.00, 123.00, 12300.00, 'VERIFICADO', 'COMPLETO', '2026-10-19 14:24:00', '2026-10-25 14:44:24'),
+(5, 2, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, 'VERIFICADO', 'SIN FALTANTES', '2026-10-24 23:39:31', '2026-10-24 23:39:59'),
+(6, 3, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, 'VERIFICADO', 'SIN FALTANTES', '2026-10-24 23:40:51', '2026-10-24 23:40:59'),
+(7, 4, 1, 6, 1, 1.00, 0.00, 0.00, NULL, 1.00, 3402.48, 3402.48, 'VERIFICADO', 'SIN FALTANTES', '2026-10-24 23:49:45', '2026-10-24 23:49:59');
 
 -- --------------------------------------------------------
 
@@ -10361,6 +10363,8 @@ CREATE TABLE `ingreso_productos` (
   `total_cancelado` decimal(24,2) NOT NULL,
   `saldo` decimal(24,2) NOT NULL,
   `tipo_compra` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha` date DEFAULT NULL,
+  `hora` time DEFAULT NULL,
   `fecha_registro` date DEFAULT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
   `estado_ingreso` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
@@ -10374,11 +10378,11 @@ CREATE TABLE `ingreso_productos` (
 -- Volcado de datos para la tabla `ingreso_productos`
 --
 
-INSERT INTO `ingreso_productos` (`id`, `codigo`, `sucursal_id`, `almacen_id`, `tipo_ingreso_id`, `proveedor_id`, `descripcion`, `total`, `cancelado_efectivo`, `cancelado_qr`, `total_cancelado`, `saldo`, `tipo_compra`, `fecha_registro`, `user_id`, `estado_ingreso`, `estado_faltantes`, `status`, `created_at`, `updated_at`) VALUES
-(1, 'F001', 1, 1, 1, 1, '', 48600.00, 1000.00, 1500.00, 2500.00, 46100.00, 'CRÉDITO', '2026-10-19', 1, 'VERIFICADO', 'PENDIENTE', 1, '2026-10-19 14:24:00', '2026-10-24 21:55:54'),
-(2, 'F002', 1, 1, 1, 1, 'PRUEBA NOTIFICACIONES', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:39:31', '2026-10-24 23:39:59'),
-(3, 'F003', 1, 1, 1, 2, 'PRUEBA 2 NOTIFICACION', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:40:51', '2026-10-24 23:40:59'),
-(4, 'F004', 1, 1, 1, 2, 'PRUEBA 3 NOTIFICACION', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:49:45', '2026-10-24 23:49:59');
+INSERT INTO `ingreso_productos` (`id`, `codigo`, `sucursal_id`, `almacen_id`, `tipo_ingreso_id`, `proveedor_id`, `descripcion`, `total`, `cancelado_efectivo`, `cancelado_qr`, `total_cancelado`, `saldo`, `tipo_compra`, `fecha`, `hora`, `fecha_registro`, `user_id`, `estado_ingreso`, `estado_faltantes`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'F001', 1, 1, 1, 1, '', 48600.00, 1000.00, 1500.00, 2500.00, 46100.00, 'CRÉDITO', '2026-10-19', NULL, '2026-10-19', 1, 'VERIFICADO', 'PENDIENTE', 1, '2026-10-19 14:24:00', '2026-10-24 21:55:54'),
+(2, 'F002', 1, 1, 1, 1, 'PRUEBA NOTIFICACIONES', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', NULL, '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:39:31', '2026-10-24 23:39:59'),
+(3, 'F003', 1, 1, 1, 2, 'PRUEBA 2 NOTIFICACION', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', NULL, '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:40:51', '2026-10-24 23:40:59'),
+(4, 'F004', 1, 1, 1, 2, 'PRUEBA 3 NOTIFICACION', 3402.48, 0.00, 0.00, 0.00, 3402.48, 'CRÉDITO', '2026-10-24', NULL, '2026-10-24', 1, 'VERIFICADO', 'SIN FALTANTES', 1, '2026-10-24 23:49:45', '2026-10-24 23:49:59');
 
 -- --------------------------------------------------------
 

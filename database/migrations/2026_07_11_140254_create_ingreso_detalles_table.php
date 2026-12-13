@@ -24,6 +24,8 @@ return new class extends Migration
             $table->double("cantidad_fisica", 8, 2)->nullable(); // Cantidad que ingresa al stock
             $table->decimal("costo", 24, 2);
             $table->decimal("subtotal", 24, 2);
+            $table->string("estado_ingreso")->default("PENDIENTE"); //PENDIENTE, VERIFICADO
+            $table->string("estado_faltantes")->nullable()->default(NULL); //NULL, SIN FALTANTES, PENDIENTE, COMPLETO 
             $table->timestamps();
 
             $table->foreign("ingreso_producto_id")->on("ingreso_productos")->references("id");

@@ -52,6 +52,11 @@ const headers = [
         sortable: true,
     },
     {
+        label: "FECHA ORDEN COMPRA",
+        key: "fecha",
+        sortable: true,
+    },
+    {
         label: "FECHA REGISTRO",
         key: "fecha_registro",
         sortable: true,
@@ -222,6 +227,12 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #fecha="{ item }">
+                                <span class=""
+                                    >{{ item.fecha }}
+                                    {{ item.hora ?? "" }}</span
+                                >
+                            </template>
                             <template #ubicacion="{ item }">
                                 <span class="text-dark text-sm">{{
                                     item.almacen?.nombre
@@ -374,15 +385,17 @@ function tablaConError() {
                                         content="Editar"
                                         placement="left-start"
                                     >
-                                        <button
+                                        <Link
                                             :disabled="true"
                                             class="btn btn-warning"
-                                            @click="
-                                                setIngresoProducto(item);
-                                                muestra_formulario = true;
+                                            :href="
+                                                route(
+                                                    'ingreso_productos.edit',
+                                                    item.id,
+                                                )
                                             "
                                         >
-                                            <i class="fa fa-pen"></i></button
+                                            <i class="fa fa-pen"></i></Link
                                     ></el-tooltip>
                                 </template>
 

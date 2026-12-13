@@ -35,6 +35,10 @@ const props = defineProps({
 
 const { setIngresoProducto, limpiarIngresoProducto, form } =
     useIngresoProductos();
+
+onBeforeMount(() => {
+    setIngresoProducto(props.ingreso_producto);
+});
 </script>
 <template>
     <Head title="Compra de Productos"></Head>
@@ -52,9 +56,12 @@ const { setIngresoProducto, limpiarIngresoProducto, form } =
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">
-                            Compra de Productos
+                        <li class="breadcrumb-item">
+                            <Link :href="route('ingreso_productos.index')"
+                                >Orden de Compras</Link
+                            >
                         </li>
+                        <li class="breadcrumb-item active">Editar</li>
                     </ol>
                 </div>
                 <!-- /.col -->

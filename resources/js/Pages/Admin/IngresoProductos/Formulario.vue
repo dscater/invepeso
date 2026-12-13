@@ -179,74 +179,7 @@ const filtrarNombres = () => {
     }, 370);
 };
 
-const cargarAlmacens = async () => {
-    try {
-        const res = await axios.get(route("almacens.listado"), {
-            params: {
-                activo: 1,
-            },
-        });
-        listAlmacens.value = res.data.almacens;
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
-const cargarProveedors = () => {
-    axios.get(route("proveedors.listado")).then((response) => {
-        listProveedors.value = response.data.proveedors;
-    });
-};
-
-const cargarCategorias = async () => {
-    try {
-        const res = await axios.get(route("categorias.listado"));
-        listCategorias.value = res.data.categorias;
-        listCategorias.value.unshift({
-            id: "todos",
-            nombre: "Todas las Categorías",
-        });
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
-const cargarMarcas = async () => {
-    try {
-        const res = await axios.get(route("marcas.listado"));
-        listMarcas.value = res.data.marcas;
-        listMarcas.value.unshift({
-            id: "todos",
-            nombre: "Todas las Marcas",
-        });
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
-const cargarTipoIngresos = async () => {
-    try {
-        const res = await axios.get(route("tipo_ingresos.listado"));
-        listTipoIngresos.value = res.data.tipo_ingresos;
-        // tipo_ingreso_id_default.value = listTipoIngresos.value[0]
-        //     ? listTipoIngresos.value[0].id
-        //     : "";
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
-const cargarListas = () => {
-    // cargarTipoIngresos();
-    // cargarAlmacens();
-    // cargarProveedors();
-    // cargarCategorias();
-    // cargarMarcas();
-};
+const cargarListas = () => {};
 
 const agregarProductoCompra = async (item) => {
     const costo = Number(item.costo);
@@ -352,10 +285,13 @@ watch([totalCompra, saldoCompra], () => {
 });
 
 onMounted(() => {
-    cargarListas();
-    if (form.id != 0 && form.almacen_id) {
+    // edit
+    if (form.id != 0) {
         almacen_id.value = form.almacen_id;
         cargarProductos();
+        form.ingreso_detalles = form.ingreso_detalles.map((elem) => {
+            return { ...elem, cantidad_aux: elem.cantidad };
+        });
     }
 });
 </script>
@@ -662,6 +598,44 @@ onMounted(() => {
                             </div>
                         </div>
                         <div class="row">
+                            <div class="col-12">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <label class="required">Fecha</label>
+                                        <input
+                                            type="date"
+                                            v-model="form.fecha"
+                                            placeholder="Fecha"
+                                            class="form-control"
+                                        />
+                                        <ul
+                                            v-if="form.errors?.fecha"
+                                            class="d-block text-danger list-unstyled"
+                                        >
+                                            <li class="parsley-required">
+                                                {{ form.errors?.fecha }}
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="">Hora</label>
+                                        <input
+                                            type="time"
+                                            v-model="form.hora"
+                                            placeholder="Fecha"
+                                            class="form-control"
+                                        />
+                                        <ul
+                                            v-if="form.errors?.hora"
+                                            class="d-block text-danger list-unstyled"
+                                        >
+                                            <li class="parsley-required">
+                                                {{ form.errors?.hora }}
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-12">
                                 <label class="required"
                                     >Código de Ingreso</label

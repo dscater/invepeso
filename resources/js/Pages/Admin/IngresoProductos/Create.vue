@@ -47,7 +47,12 @@ const { setIngresoProducto, limpiarIngresoProducto, form } =
                         <li class="breadcrumb-item">
                             <Link :href="route('inicio')">Inicio</Link>
                         </li>
-                        <li class="breadcrumb-item active">Orden de Compra</li>
+                        <li class="breadcrumb-item">
+                            <Link :href="route('ingreso_productos.index')"
+                                >Orden de Compras</Link
+                            >
+                        </li>
+                        <li class="breadcrumb-item active">Nuevo</li>
                     </ol>
                 </div>
                 <!-- /.col -->

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 13-12-2026 a las 12:55:39
+-- Tiempo de generación: 13-12-2026 a las 13:54:14
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -153,6 +153,8 @@ CREATE TABLE `ingreso_detalles` (
   `cantidad_fisica` double(8,2) DEFAULT NULL,
   `costo` decimal(24,2) NOT NULL,
   `subtotal` decimal(24,2) NOT NULL,
+  `estado_ingreso` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
+  `estado_faltantes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT 'NULL',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -217,6 +219,8 @@ CREATE TABLE `ingreso_productos` (
   `total_cancelado` decimal(24,2) NOT NULL,
   `saldo` decimal(24,2) NOT NULL,
   `tipo_compra` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha` date DEFAULT NULL,
+  `hora` time DEFAULT NULL,
   `fecha_registro` date DEFAULT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
   `estado_ingreso` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',

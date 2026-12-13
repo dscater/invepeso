@@ -18,6 +18,8 @@ class IngresoDetalle extends Model
         "cantidad_fisica",
         "costo",
         "subtotal",
+        "estado_ingreso", //PENDIENTE, VERIFICADO
+        "estado_faltantes", //NULL, SIN FALTANTES, PENDIENTE, COMPLETO 
     ];
 
     public function ingreso_producto()

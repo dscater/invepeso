@@ -330,6 +330,107 @@ class MovimientoCajaService
         return $movimiento_caja;
     }
 
+
+    public function actualizarIngresoProducto(
+        array $datos,
+        ?MovimientoCaja $movimiento_caja = null
+    ): ?MovimientoCaja {
+
+        $monto_efectivo = (float) ($datos["monto_efectivo"] ?? 0);
+        $monto_qr = (float) ($datos["monto_qr"] ?? 0);
+
+        $monto_total = $monto_efectivo + $monto_qr;
+
+        // SI NO EXISTE MOVIMIENTO Y NO HAY MONTO, NO HACER NADA
+        if (!$movimiento_caja && $monto_total <= 0) {
+            return null;
+        }
+
+        // SI EXISTE MOVIMIENTO Y EL NUEVO MONTO ES CERO, DESACTIVAR
+        if ($movimiento_caja && $monto_total <= 0) {
+
+            $old_movimiento_caja = clone $movimiento_caja;
+
+            $movimiento_caja->update([
+                "status" => 0,
+            ]);
+
+            $this->historialAccionService->registrarAccion(
+                $this->modulo,
+                "MODIFICACIÓN",
+                "SE ANULÓ EL PAGO INICIAL DE UNA COMPRA DE PRODUCTOS",
+                $old_movimiento_caja,
+                $movimiento_caja->withoutRelations()
+            );
+
+            return $movimiento_caja;
+        }
+
+        // DETERMINAR TIPO DE PAGO
+        $tipo_pago = "EFECTIVO";
+
+        if ($monto_qr > 0) {
+            $tipo_pago = "QR";
+        }
+
+        if ($monto_efectivo > 0 && $monto_qr > 0) {
+            $tipo_pago = "EFECTIVO-QR";
+        }
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
+        $datos_movimiento = [
+            "sucursal_id" => $datos["sucursal_id"],
+            "almacen_id" => $datos["almacen_id"],
+            "tipo" => "COMPRA DE PRODUCTOS",
+            "modulo" => "IngresoProducto",
+            "registro_id" => $datos["registro_id"],
+            "monto_efectivo" => $monto_efectivo,
+            "monto_qr" => $monto_qr,
+            "monto_total" => $monto_total,
+            "tipo_movimiento" => "EGRESO",
+            "tipo_pago" => $tipo_pago,
+            "descripcion" => "COMPRA DE PRODUCTOS",
+            "status" => 1,
+        ];
+
+        // ACTUALIZAR MOVIMIENTO EXISTENTE
+        if ($movimiento_caja) {
+
+            $old_movimiento_caja = clone $movimiento_caja;
+
+            $movimiento_caja->update($datos_movimiento);
+
+            $this->historialAccionService->registrarAccion(
+                $this->modulo,
+                "MODIFICACIÓN",
+                "ACTUALIZÓ EL PAGO INICIAL DE UNA COMPRA DE PRODUCTOS",
+                $old_movimiento_caja,
+                $movimiento_caja->withoutRelations()
+            );
+
+            return $movimiento_caja;
+        }
+
+        // CREAR MOVIMIENTO SI NO EXISTÍA
+        $datos_movimiento["fecha"] = $fecha_actual;
+        $datos_movimiento["hora"] = $hora_actual;
+        $datos_movimiento["user_id"] = Auth::user()->id;
+
+        $movimiento_caja = MovimientoCaja::create($datos_movimiento);
+
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "CREACIÓN",
+            "REGISTRÓ EL PAGO INICIAL DE UNA COMPRA DE PRODUCTOS",
+            $movimiento_caja
+        );
+
+        return $movimiento_caja;
+    }
+
+
     public function eliminar(MovimientoCaja $movimiento_caja, $valida_movimiento = true): bool|Exception
     {
         $old_movimiento_caja = clone $movimiento_caja;
