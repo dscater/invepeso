@@ -230,22 +230,23 @@ function tablaConError() {
                     </div>
                     <div class="col-md-6 my-1">
                         <div class="row justify-content-end">
-                            <div class="col-md-5">
+                            <div class="col-md-12">
+                                <label class="text-muted text-xs"
+                                    >Código o Nombre de Producto</label
+                                >
                                 <div class="input-group">
                                     <input
                                         type="search"
                                         v-model="multiSearch.search"
-                                        placeholder="Buscar"
+                                        placeholder="Código o Nombre"
                                         class="form-control border-1 border-right-0"
                                     />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default bg-white rounded-0"
-                                            @click="updateDatos"
-                                        >
-                                            <i class="fa fa-search"></i>
-                                        </button>
-                                    </div>
+                                    <button
+                                        class="btn btn-outline-primary"
+                                        @click="updateDatos"
+                                    >
+                                        <i class="fa fa-search"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>

@@ -92,7 +92,7 @@ class ProductoController extends Controller
 
         $columnsSerachLike = [
             "nombre",
-            "descripcion",
+            "codigo",
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];
