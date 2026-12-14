@@ -92,7 +92,7 @@ const updateDatatable = async () => {
 const eliminarIngresoProducto = (item) => {
     Swal.fire({
         title: "¿Quierés eliminar este registro?",
-        html: `<strong>${item.nombre}</strong>`,
+        html: `<strong>${item.codigo}</strong><br/><i class="fa fa-warehouse"></i> ${item.almacen.nombre} - ${item.sucursal.nombre}<br/><i class="fa fa-truck"></i> ${item.proveedor.nombre}`,
         showCancelButton: true,
         confirmButtonText: "Si, eliminar",
         cancelButtonText: "No, cancelar",

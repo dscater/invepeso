@@ -304,7 +304,10 @@ class IngresoProductoController extends Controller
         $fecha_fin = $request->input("fecha_fin", null);
 
         $ingreso_productos = IngresoProducto::with(["sucursal", "almacen", "tipo_ingreso", "proveedor", "ingreso_detalles.producto"])
-            ->where("estado_ingreso", "PENDIENTE");
+            ->whereHas("ingreso_detalles", function ($q) {
+                $q->where("estado_ingreso", "PENDIENTE");
+            });
+        // ->where("estado_ingreso", "PENDIENTE");
 
         if ($almacen_id && $almacen_id != 'todos') {
             $ingreso_productos->where("almacen_id", $almacen_id);
@@ -318,7 +321,9 @@ class IngresoProductoController extends Controller
             $ingreso_productos->whereBetween("fecha_registro", [$fecha_ini, $fecha_fin]);
         }
 
-        $ingreso_productos = $ingreso_productos->get();
+        $ingreso_productos = $ingreso_productos
+            ->where("status", 1)
+            ->get();
         return response()->JSON($ingreso_productos);
     }
 
@@ -345,7 +350,9 @@ class IngresoProductoController extends Controller
             $ingreso_productos->whereBetween("fecha_registro", [$fecha_ini, $fecha_fin]);
         }
 
-        $ingreso_productos = $ingreso_productos->get();
+        $ingreso_productos = $ingreso_productos
+            ->where("status", 1)
+            ->get();
         return response()->JSON($ingreso_productos);
     }
 
@@ -359,7 +366,7 @@ class IngresoProductoController extends Controller
 
     public function verificacion_create(IngresoProducto $ingreso_producto)
     {
-        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "almacen", "ingreso_detalles.producto", "ingreso_detalles.ingreso_recepcions"]);
+        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "almacen", "ingreso_detalles_pendientes.producto", "ingreso_detalles_pendientes.ingreso_recepcions"]);
         return Inertia::render("Admin/IngresoProductos/VerificacionCreate", compact("ingreso_producto"));
     }
 

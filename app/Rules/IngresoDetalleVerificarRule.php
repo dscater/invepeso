@@ -31,7 +31,7 @@ class IngresoDetalleVerificarRule implements ValidationRule
             }
 
             if (!isset($detalle["ingreso_recepcions"]) || empty($detalle["ingreso_recepcions"])) {
-                $fail("Debes agregar al menos 1 almacén en el producto {$producto->nombre}.");
+                // $fail("Debes agregar al menos 1 almacén en el producto {$producto->nombre}.");
                 continue;
             }
 
@@ -44,7 +44,7 @@ class IngresoDetalleVerificarRule implements ValidationRule
                 $almacen = Almacen::find($recepcion["almacen_id"]);
                 // cantidad
                 if (!is_numeric($recepcion['cantidad']) || $recepcion['cantidad'] <= 0) {
-                    $fail('La cantidad del producto {$producto->nombre??"S/N"}, en el almacén {$almacen->nombre} es obligatorio.');
+                    $fail('La cantidad del producto ' . $producto->nombre . ', en el almacén ' . $almacen->nombre . ' es obligatorio.');
                     continue;
                 }
             }

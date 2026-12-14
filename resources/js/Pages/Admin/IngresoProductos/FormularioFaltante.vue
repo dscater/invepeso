@@ -5,6 +5,7 @@ import { watch, ref, computed, onMounted, nextTick } from "vue";
 // TOAST
 import { toast } from "vue3-toastify";
 import "vue3-toastify/dist/index.css";
+import { useDate } from "@/composables/useDate";
 const props = defineProps({
     form: {
         type: Object,
@@ -109,6 +110,8 @@ const agregarAlmacen = (detalle) => {
         almacen_id: "",
         producto_id: detalle.producto_id,
         cantidad: 0,
+        fecha: useDate().getFechaActual(),
+        hora: useDate().getHoraActual(),
         tipo: "FALTANTE",
     });
 };
@@ -202,25 +205,28 @@ onMounted(() => {
     <form @submit.prevent="enviarFormulario()">
         <div class="row">
             <div class="col-12">
-                <div class="card">
-                    <div class="card-body bg-dark text-white">
+                <div class="card shadow-none border-0">
+                    <div class="card-body bg-danger-subtle rounded pt-2">
                         <div class="row">
                             <div class="col-12">
-                                <h4 class="text-center text-white fs-5 fw-bold">
+                                <h4
+                                    class="text-center text-danger fs-5 fw-bold mb-0"
+                                >
                                     REGISTRANDO FALTANTES
                                 </h4>
                             </div>
-                            <div class="col-12">
+                            <div class="col-12 fw-bold">
                                 <span class="float-end text-sm"
                                     ><i class="fa fa-calendar-alt"></i>
-                                    {{ form.fecha_registro_t }}</span
+                                    {{ form.fecha_t }}
+                                    {{ form.hora ?? "" }}</span
                                 >
                                 <h4 class="text-primary fw-bold fs-5">
                                     <i class="fa fa-barcode"></i>
                                     {{ form.codigo }}
                                 </h4>
                             </div>
-                            <div class="col-12">
+                            <div class="col-12 fw-bold">
                                 <span class="float-end text-sm"
                                     ><i class="fa fa-truck"></i>
                                     {{ form.proveedor?.nombre }}</span
@@ -242,7 +248,7 @@ onMounted(() => {
             </div>
             <div class="col-12">
                 <div
-                    class="card mt-2"
+                    class="card mt-2 shadow-none border-0"
                     v-for="(detalle, index_detalle) in form.ingreso_detalles"
                 >
                     <div class="card-header bg2">
@@ -376,6 +382,36 @@ onMounted(() => {
                                                         "
                                                         class="form-control"
                                                     />
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="row">
+                                                        <div class="col-7">
+                                                            <span
+                                                                class="text-xxs text-muted"
+                                                                >Fecha</span
+                                                            >
+                                                            <input
+                                                                type="date"
+                                                                class="form-control form-control-sm"
+                                                                v-model="
+                                                                    recepcion.fecha
+                                                                "
+                                                            />
+                                                        </div>
+                                                        <div class="col-5">
+                                                            <span
+                                                                class="text-xxs text-muted"
+                                                                >Hora</span
+                                                            >
+                                                            <input
+                                                                type="time"
+                                                                class="form-control form-control-sm"
+                                                                v-model="
+                                                                    recepcion.hora
+                                                                "
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

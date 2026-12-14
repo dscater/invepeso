@@ -3157,11 +3157,17 @@ class ReporteController extends Controller
             $ingreso_productos->where('tipo_compra', $tipo_compra);
         }
 
-        if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
-            $ingreso_productos->whereBetween('fecha_registro', [$fecha_ini, $fecha_fin]);
-        }
+        // if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
+        //     $ingreso_productos->whereBetween('fecha', [$fecha_ini, $fecha_fin]);
+        // }
 
         $ingreso_productos = $ingreso_productos->get();
+
+
+        $rango_fechas = 'Desde el ' .
+            date('d/m/Y', strtotime($fecha_ini)) .
+            ' hasta el ' .
+            date('d/m/Y', strtotime($fecha_fin));
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
@@ -3181,8 +3187,9 @@ class ReporteController extends Controller
                 $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 7;
             $font_size = 8;
             $font_size2 = 9;
@@ -3191,7 +3198,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $item) {
                 $pdf->setFont("helvetica", "B", $font_size2);
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Código Compra: ' . $item->codigo, $font_size2, 5, 'B', 'L', 0);
-                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Fecha: ' . $item->fecha_registro_t, $font_size2, 5, 'B', 'L', 0);
+                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Fecha del Pedido: ' . $item->fecha . ' ' . $item->hora, $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Proveedor: ' . $item->proveedor->nombre, $font_size2, 5, 'B', 'L', 0);
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Tipo de Ingreso: ' . $item->tipo_ingreso->nombre, $font_size2, 5, 'B', 'L', 0);
@@ -3215,35 +3222,58 @@ class ReporteController extends Controller
                 $cont = 1;
                 $alto = 8;
                 foreach ($item->ingreso_detalles as $item_detalle) {
-                    $pdf->SetFillColor(239, 239, 239);
+                    $pdf->SetFillColor(39, 76, 119);  // Azul
+                    $pdf->SetTextColor(255, 255, 255); // Texto blanco
+
                     $pdf->setFont("helvetica", "B", $font_size2);
-                    $pdf->cellAutoFontSize($pdf, 196, $alto, $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre, $font_size2, 5, 'B', 'L', 1, 1);
+
+                    $pdf->cellAutoFontSize(
+                        $pdf,
+                        196,
+                        $alto,
+                        $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre,
+                        9,
+                        7,
+                        'B',
+                        'L',
+                        1,
+                        1
+                    );
+
+                    // Restaurar colores para el resto del documento
+                    $pdf->SetTextColor(0, 0, 0);
+                    $pdf->SetFillColor(241, 241, 241);
                     $pdf->Ln();
-                    $pdf->cellAutoFontSize($pdf, 40, $alto, 'Solicitado: ' . $item_detalle->cantidad, $font_size2, 5, 'B', 'L', 1, 1);
-                    $pdf->cellAutoFontSize($pdf, 40, $alto, 'Recibido: ' . $item_detalle->verificado, $font_size2, 5, 'B', 'L', 1, 1);
-                    $pdf->cellAutoFontSize($pdf, 116, $alto, 'Faltantes: ' . $item_detalle->faltantes, $font_size2, 5, 'B', 'L', 1, 1);
+                    $pdf->cellAutoFontSize($pdf, 45, $alto, 'Solicitado: ' . $item_detalle->cantidad, $font_size2, 5, 'B', 'L', 1, 1);
+                    $pdf->cellAutoFontSize($pdf, 45, $alto, 'Recibido: ' . $item_detalle->verificado, $font_size2, 5, 'B', 'L', 1, 1);
+                    $pdf->cellAutoFontSize($pdf, 106, $alto, 'Faltantes: ' . $item_detalle->faltantes, $font_size2, 5, 'B', 'L', 1, 1);
                     $pdf->Ln();
                     $cant_total += (float)$item_detalle->cantidad;
-                    $pdf->cellAutoFontSize($pdf, 20, $alto, 'NRO', $font_size2, 5, 'B', 'C');
-                    $pdf->cellAutoFontSize($pdf, 100, $alto, 'ALMACÉN', $font_size2, 5, 'B', 'C');
-                    $pdf->cellAutoFontSize($pdf, 25, $alto, 'CANTIDAD', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 15, $alto, 'NRO', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 30, $alto, 'FECHA', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 75, $alto, 'ALMACÉN', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 25, $alto, 'CANT. RECIB.', $font_size2, 5, 'B', 'C');
                     $pdf->cellAutoFontSize($pdf, 51, $alto, 'RESPONSABLE', $font_size2, 5, 'B', 'C');
                     $pdf->Ln();
                     $cont_recep = 1;
 
-                    $ingreso_recepcions = $item_detalle->ingreso_recepcions;
+                    $ingreso_recepcions = $item_detalle->ingreso_recepcions->where("tipo", "RECEPCION");
                     if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
-                        $$ingreso_recepcions = $item_detalle->ingreso_recepcions->where("tipo", "RECEPCION")->whereBetween('fecha_registro', [$fecha_ini, $fecha_fin]);
+                        $ingreso_recepcions = $item_detalle->ingreso_recepcions
+                            ->where("tipo", "RECEPCION")
+                            ->whereBetween('fecha', [$fecha_ini, $fecha_fin]);
                     }
 
                     foreach ($ingreso_recepcions as $item_recepcion) {
-                        $pdf->cellAutoFontSize($pdf, 20, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
-                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 15, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 30, $alto, $item_recepcion->fecha . ' ' . $item_recepcion->hora, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 75, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
                         $pdf->cellAutoFontSize($pdf, 25, $alto, $item_recepcion->cantidad, $font_size2, 5, 'N', 'C');
                         $pdf->cellAutoFontSize($pdf, 51, $alto, $item_recepcion->user->full_name, $font_size2, 5, 'N', 'L');
                         $pdf->Ln();
                     }
                 }
+                // $pdf->cell(203, 5, "-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------", 0, 1);
                 $pdf->Ln();
             }
 
@@ -3281,14 +3311,14 @@ class ReporteController extends Controller
 
             $fila = 2;
             $sheet->setCellValue('A' . $fila, $this->configuracion->nombre_sistema);
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "RECEPCIÓN DE COMPRAS");
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -3296,9 +3326,14 @@ class ReporteController extends Controller
                 $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $fila++;
 
@@ -3306,50 +3341,56 @@ class ReporteController extends Controller
                 $sheet->setCellValue('A' . $fila, "Código Compra:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->codigo);
-                $sheet->setCellValue('D' . $fila, "Fecha:");
-                $sheet->setCellValue('E' . $fila, $item->fecha_registro_t);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Fecha del pedido:");
+                $sheet->setCellValue('F' . $fila, $item->fecha . ' ' . $item->hora);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Proveedor:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->proveedor->nombre);
-                $sheet->setCellValue('D' . $fila, 'Tipo de Ingreso:');
-                $sheet->setCellValue('E' . $fila, $item->tipo_ingreso->nombre);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Tipo de Ingreso:');
+                $sheet->setCellValue('F' . $fila, $item->tipo_ingreso->nombre);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Tipo de Compra:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->tipo_compra);
-                $sheet->setCellValue('D' . $fila, "Responsable");
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Responsable");
                 $sheet->setCellValue('F' . $fila, $item->user->full_name);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Almacén-Sucursal:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->almacen->nombre . ' - ' . $item->sucursal->nombre);
-                $sheet->setCellValue('D' . $fila, "Descripción:");
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Descripción:");
                 $sheet->setCellValue('F' . $fila, $item->descripcion);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Total Compra Bs.:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->total);
-                $sheet->setCellValue('D' . $fila, 'Total Cancelado Bs.:');
-                $sheet->setCellValue('E' . $fila, $item->total_cancelado);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Total Cancelado Bs.:');
+                $sheet->setCellValue('F' . $fila, $item->total_cancelado);
+                $sheet->mergeCells("E" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Saldo Bs.:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->saldo);
-                $sheet->setCellValue('D' . $fila, 'Estado Compra:');
-                $sheet->setCellValue('E' . $fila, $item->estado_ingreso);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Estado Compra:');
+                $sheet->setCellValue('F' . $fila, $item->estado_ingreso);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Faltantes:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
@@ -3360,35 +3401,39 @@ class ReporteController extends Controller
                 $cont = 1;
                 foreach ($item->ingreso_detalles as $key => $item_detalle) {
                     $sheet->setCellValue('A' . $fila, $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre);
-                    $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
                     $sheet->setCellValue('A' . $fila, 'Solicitado: ' . $item_detalle->cantidad . '  Recibido: ' . $item_detalle->verificado . '  Faltantes: ' . $item_detalle->faltantes);
-                    $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
 
                     $sheet->setCellValue('A' . $fila, 'NRO');
-                    $sheet->setCellValue('B' . $fila, 'ALMACÉN');
-                    $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
-                    $sheet->setCellValue('E' . $fila, 'CANTIDAD');
-                    $sheet->setCellValue('F' . $fila, 'RESPONSABLE');
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->setCellValue('B' . $fila, 'FECHA');
+                    $sheet->setCellValue('C' . $fila, 'ALMACÉN');
+                    $sheet->mergeCells("C" . $fila . ":E" . $fila);  //COMBINAR CELDAS
+                    $sheet->setCellValue('F' . $fila, 'CANTIDAD');
+                    $sheet->setCellValue('G' . $fila, 'RESPONSABLE');
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
 
-                    $ingreso_recepcions = $item_detalle->ingreso_recepcions;
+                    $ingreso_recepcions = $item_detalle->ingreso_recepcions->where("tipo", "RECEPCION");
                     if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
-                        $$ingreso_recepcions = $item_detalle->ingreso_recepcions->where("tipo", "RECEPCION")->whereBetween('fecha_registro', [$fecha_ini, $fecha_fin]);
+                        $ingreso_recepcions = $item_detalle->ingreso_recepcions
+                            ->where("tipo", "RECEPCION")
+                            ->whereBetween('fecha', [$fecha_ini, $fecha_fin]);
                     }
 
                     $cont_recep = 1;
                     foreach ($ingreso_recepcions->where("tipo", "RECEPCION") as $item_recepcion) {
                         $sheet->setCellValue('A' . $fila, $cont_recep++);
-                        $sheet->setCellValue('B' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
-                        $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
-                        $sheet->setCellValue('E' . $fila, $item_recepcion->cantidad);
-                        $sheet->setCellValue('F' . $fila, $item_recepcion->user->full_name);
-                        $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                        $sheet->setCellValue('B' . $fila, $item_recepcion->fecha . ' ' . $item_recepcion->hora);
+                        $sheet->setCellValue('C' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
+                        $sheet->mergeCells("C" . $fila . ":E" . $fila);  //COMBINAR CELDAS
+                        $sheet->setCellValue('F' . $fila, $item_recepcion->cantidad);
+                        $sheet->setCellValue('G' . $fila, $item_recepcion->user->full_name);
+                        $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                         $cant_total += (float)$item_recepcion->cantidad;
                         $fila++;
                     }
@@ -3399,13 +3444,14 @@ class ReporteController extends Controller
                 $fila++;
             }
             $sheet->getColumnDimension('A')->setWidth(12);
-            $sheet->getColumnDimension('B')->setWidth(20);
+            $sheet->getColumnDimension('B')->setWidth(15);
             $sheet->getColumnDimension('C')->setWidth(20);
             $sheet->getColumnDimension('D')->setWidth(20);
-            $sheet->getColumnDimension('E')->setWidth(15);
-            $sheet->getColumnDimension('F')->setWidth(30);
+            $sheet->getColumnDimension('E')->setWidth(20);
+            $sheet->getColumnDimension('F')->setWidth(15);
+            $sheet->getColumnDimension('G')->setWidth(30);
 
-            foreach (range('A', 'F') as $columnID) {
+            foreach (range('A', 'G') as $columnID) {
                 $sheet->getStyle($columnID)->getAlignment()->setWrapText(true);
             }
 
@@ -3414,7 +3460,7 @@ class ReporteController extends Controller
             $sheet->getPageMargins()->setRight(0.1);
             $sheet->getPageMargins()->setLeft(0.1);
             $sheet->getPageMargins()->setBottom(0.1);
-            $sheet->getPageSetup()->setPrintArea('A:F');
+            $sheet->getPageSetup()->setPrintArea('A:G');
             $sheet->getPageSetup()->setFitToWidth(1);
             $sheet->getPageSetup()->setFitToHeight(0);
 
@@ -3501,7 +3547,16 @@ class ReporteController extends Controller
             $ingreso_productos->where('tipo_compra', $tipo_compra);
         }
 
-        $ingreso_productos = $ingreso_productos->get();
+        $ingreso_productos = $ingreso_productos
+            ->whereHas("ingreso_detalles", function ($q) {
+                $q->whereIn("estado_faltantes", ["PENDIENTE", "COMPLETO"]);
+            })
+            ->get();
+
+        $rango_fechas = 'Desde el ' .
+            date('d/m/Y', strtotime($fecha_ini)) .
+            ' hasta el ' .
+            date('d/m/Y', strtotime($fecha_fin));
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
@@ -3521,8 +3576,9 @@ class ReporteController extends Controller
                 $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 7;
             $font_size = 8;
             $font_size2 = 9;
@@ -3531,7 +3587,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $item) {
                 $pdf->setFont("helvetica", "B", $font_size2);
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Código Compra: ' . $item->codigo, $font_size2, 5, 'B', 'L', 0);
-                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Fecha: ' . $item->fecha_registro_t, $font_size2, 5, 'B', 'L', 0);
+                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Fecha del Pedido: ' . $item->fecha_registro_t, $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Proveedor: ' . $item->proveedor->nombre, $font_size2, 5, 'B', 'L', 0);
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Tipo de Ingreso: ' . $item->tipo_ingreso->nombre, $font_size2, 5, 'B', 'L', 0);
@@ -3549,24 +3605,41 @@ class ReporteController extends Controller
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Estado Compra: ' .  $item->estado_ingreso, $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Faltantes:  '
-                    . $item->faltantes, $font_size2, 5, 'B', 'L', 0);
+                    . $item->ingreso_detalles_faltantes->sum("faltantes"), $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $cant_total = 0;
                 $cont = 1;
                 $alto = 8;
-                foreach ($item->ingreso_detalles as $item_detalle) {
-                    $pdf->SetFillColor(239, 239, 239);
-                    $pdf->setFont("helvetica", "B", $font_size2);
-                    $pdf->cellAutoFontSize($pdf, 196, $alto, $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre, $font_size2, 5, 'B', 'L', 1, 1);
-                    $pdf->Ln();
 
-                    $pdf->cellAutoFontSize($pdf, 40, $alto, 'Solicitado: ' . $item_detalle->cantidad, $font_size2, 5, 'B', 'L', 1, 1);
-                    $pdf->cellAutoFontSize($pdf, 40, $alto, 'Recibido: ' . $item_detalle->verificado, $font_size2, 5, 'B', 'L', 1, 1);
-                    $pdf->cellAutoFontSize($pdf, 116, $alto, 'Faltantes: ' . $item_detalle->faltantes, $font_size2, 5, 'B', 'L', 1, 1);
+                foreach ($item->ingreso_detalles->whereIn("estado_faltantes", ["PENDIENTE", "COMPLETO"]) as $item_detalle) {
+                    $pdf->SetFillColor(230, 50, 50);  // Azul
+                    $pdf->SetTextColor(255, 255, 255); // Texto blanco
+                    $pdf->setFont("helvetica", "B", $font_size2);
+                    $pdf->cellAutoFontSize(
+                        $pdf,
+                        196,
+                        $alto,
+                        $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre,
+                        9,
+                        7,
+                        'B',
+                        'L',
+                        1,
+                        1
+                    );
+
+                    // Restaurar colores para el resto del documento
+                    $pdf->SetTextColor(0, 0, 0);
+                    $pdf->SetFillColor(239, 239, 239);
+                    $pdf->Ln();
+                    $pdf->cellAutoFontSize($pdf, 45, $alto, 'Solicitado: ' . $item_detalle->cantidad, $font_size2, 5, 'B', 'L', 1, 1);
+                    $pdf->cellAutoFontSize($pdf, 45, $alto, 'Recibido: ' . $item_detalle->verificado, $font_size2, 5, 'B', 'L', 1, 1);
+                    $pdf->cellAutoFontSize($pdf, 106, $alto, 'Faltantes: ' . $item_detalle->faltantes, $font_size2, 5, 'B', 'L', 1, 1);
                     $pdf->Ln();
                     $cant_total += (float)$item_detalle->cantidad;
-                    $pdf->cellAutoFontSize($pdf, 20, $alto, 'NRO', $font_size2, 5, 'B', 'C');
-                    $pdf->cellAutoFontSize($pdf, 100, $alto, 'ALMACÉN', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 15, $alto, 'NRO', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 30, $alto, 'FECHA', $font_size2, 5, 'B', 'C');
+                    $pdf->cellAutoFontSize($pdf, 75, $alto, 'ALMACÉN', $font_size2, 5, 'B', 'C');
                     $pdf->cellAutoFontSize($pdf, 25, $alto, 'CANTIDAD', $font_size2, 5, 'B', 'C');
                     $pdf->cellAutoFontSize($pdf, 51, $alto, 'RESPONSABLE', $font_size2, 5, 'B', 'C');
                     $pdf->Ln();
@@ -3574,12 +3647,18 @@ class ReporteController extends Controller
 
                     $ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes;
                     if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
-                        $$ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes->whereBetween('fecha_registro', [$fecha_ini, $fecha_fin]);
+                        $ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes->whereBetween('fecha', [$fecha_ini, $fecha_fin]);
+                    }
+
+                    if (count($ingreso_recepcions_faltantes) == 0) {
+                        $pdf->cell(196, $alto, "Sin registros", 1, 1, "C");
+                        continue;
                     }
 
                     foreach ($ingreso_recepcions_faltantes as $item_recepcion) {
-                        $pdf->cellAutoFontSize($pdf, 20, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
-                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 15, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 30, $alto, $item_recepcion->fecha . ' ' . $item_recepcion->hora, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 75, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
                         $pdf->cellAutoFontSize($pdf, 25, $alto, $item_recepcion->cantidad, $font_size2, 5, 'N', 'C');
                         $pdf->cellAutoFontSize($pdf, 51, $alto, $item_recepcion->user->full_name, $font_size2, 5, 'N', 'L');
                         $pdf->Ln();
@@ -3622,24 +3701,28 @@ class ReporteController extends Controller
 
             $fila = 2;
             $sheet->setCellValue('A' . $fila, $this->configuracion->nombre_sistema);
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "RECEPCIÓN DE FALTANTES");
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
                 $almacen = Almacen::find($almacen_id);
                 $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
             }
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $fila++;
             $sheet->setCellValue('A' . $fila, $titulo);
-            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $fila++;
 
@@ -3647,92 +3730,107 @@ class ReporteController extends Controller
                 $sheet->setCellValue('A' . $fila, "Código Compra:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->codigo);
-                $sheet->setCellValue('D' . $fila, "Fecha:");
-                $sheet->setCellValue('E' . $fila, $item->fecha_registro_t);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Fecha del Pedido:");
+                $sheet->setCellValue('F' . $fila, $item->fecha . ' ' . $item->hora);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Proveedor:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->proveedor->nombre);
-                $sheet->setCellValue('D' . $fila, 'Tipo de Ingreso:');
-                $sheet->setCellValue('E' . $fila, $item->tipo_ingreso->nombre);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Tipo de Ingreso:');
+                $sheet->setCellValue('F' . $fila, $item->tipo_ingreso->nombre);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Tipo de Compra:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->tipo_compra);
-                $sheet->setCellValue('D' . $fila, "Responsable");
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Responsable");
                 $sheet->setCellValue('F' . $fila, $item->user->full_name);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Almacén-Sucursal:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->almacen->nombre . ' - ' . $item->sucursal->nombre);
-                $sheet->setCellValue('D' . $fila, "Descripción:");
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, "Descripción:");
                 $sheet->setCellValue('F' . $fila, $item->descripcion);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Total Compra Bs.:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->total);
-                $sheet->setCellValue('D' . $fila, 'Total Cancelado Bs.:');
-                $sheet->setCellValue('E' . $fila, $item->total_cancelado);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Total Cancelado Bs.:');
+                $sheet->setCellValue('F' . $fila, $item->total_cancelado);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Saldo Bs.:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->saldo);
-                $sheet->setCellValue('D' . $fila, 'Estado Compra:');
-                $sheet->setCellValue('E' . $fila, $item->estado_ingreso);
-                $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
+                $sheet->mergeCells("C" . $fila . ":D" . $fila);  //COMBINAR CELDAS
+                $sheet->setCellValue('E' . $fila, 'Estado Compra:');
+                $sheet->setCellValue('F' . $fila, $item->estado_ingreso);
+                $sheet->mergeCells("F" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Faltantes:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
-                $sheet->setCellValue('C' . $fila, $item->faltantes);
+                $sheet->setCellValue('C' . $fila, $item->ingreso_detalles->sum("faltantes"));
+                $sheet->mergeCells("C" . $fila . ":G" . $fila);  //COMBINAR CELDAS
                 $sheet->getStyle('A' . $fila . ':B' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
                 $cant_total = 0;
                 $cont = 1;
                 foreach ($item->ingreso_detalles as $key => $item_detalle) {
                     $sheet->setCellValue('A' . $fila, $cont++ . ') ' . $item_detalle->producto->codigo . ' - ' . $item_detalle->producto->nombre);
-                    $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
                     $sheet->setCellValue('A' . $fila, 'Solicitado: ' . $item_detalle->cantidad . '  Recibido: ' . $item_detalle->verificado . '  Faltantes: ' . $item_detalle->faltantes);
-                    $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
 
                     $sheet->setCellValue('A' . $fila, 'NRO');
-                    $sheet->setCellValue('B' . $fila, 'ALMACÉN');
-                    $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
-                    $sheet->setCellValue('E' . $fila, 'CANTIDAD');
-                    $sheet->setCellValue('F' . $fila, 'RESPONSABLE');
-                    $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->headerTabla);
+                    $sheet->setCellValue('B' . $fila, 'FECHA');
+                    $sheet->setCellValue('C' . $fila, 'ALMACÉN');
+                    $sheet->mergeCells("C" . $fila . ":E" . $fila);  //COMBINAR CELDAS
+                    $sheet->setCellValue('F' . $fila, 'CANTIDAD');
+                    $sheet->setCellValue('G' . $fila, 'RESPONSABLE');
+                    $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->headerTabla);
                     $fila++;
                     $cont_recep = 1;
 
                     $ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes;
                     if ($fecha_ini && $fecha_fin && !$ingreso_producto_id) {
-                        $$ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes->whereBetween('fecha_registro', [$fecha_ini, $fecha_fin]);
+                        $ingreso_recepcions_faltantes = $item_detalle->ingreso_recepcions_faltantes->whereBetween('fecha', [$fecha_ini, $fecha_fin]);
                     }
 
-                    foreach ($ingreso_recepcions_faltantes as $item_recepcion) {
-                        $sheet->setCellValue('A' . $fila, $cont_recep++);
-                        $sheet->setCellValue('B' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
-                        $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
-                        $sheet->setCellValue('E' . $fila, $item_recepcion->cantidad);
-                        $sheet->setCellValue('F' . $fila, $item_recepcion->user->full_name);
-                        $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
-                        $cant_total += (float)$item_recepcion->cantidad;
-                        $fila++;
+                    if (count($ingreso_recepcions_faltantes) == 0) {
+                        $sheet->setCellValue('A' . $fila, "Sin registros");
+                        $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+                        $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
+                    } else {
+                        foreach ($ingreso_recepcions_faltantes as $item_recepcion) {
+                            $sheet->setCellValue('A' . $fila, $cont_recep++);
+                            $sheet->setCellValue('B' . $fila, $item_recepcion->fecha . ' ' . $item_recepcion->hora);
+                            $sheet->setCellValue('C' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
+                            $sheet->mergeCells("C" . $fila . ":E" . $fila);  //COMBINAR CELDAS
+                            $sheet->setCellValue('F' . $fila, $item_recepcion->cantidad);
+                            $sheet->setCellValue('G' . $fila, $item_recepcion->user->full_name);
+                            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->bodyTabla);
+                            $cant_total += (float)$item_recepcion->cantidad;
+                        }
                     }
+                    $fila++;
                 }
 
                 $fila++;
@@ -3745,8 +3843,10 @@ class ReporteController extends Controller
             $sheet->getColumnDimension('D')->setWidth(20);
             $sheet->getColumnDimension('E')->setWidth(15);
             $sheet->getColumnDimension('F')->setWidth(30);
+            $sheet->getColumnDimension('F')->setWidth(30);
+            $sheet->getColumnDimension('G')->setWidth(30);
 
-            foreach (range('A', 'F') as $columnID) {
+            foreach (range('A', 'G') as $columnID) {
                 $sheet->getStyle($columnID)->getAlignment()->setWrapText(true);
             }
 
@@ -3755,7 +3855,7 @@ class ReporteController extends Controller
             $sheet->getPageMargins()->setRight(0.1);
             $sheet->getPageMargins()->setLeft(0.1);
             $sheet->getPageMargins()->setBottom(0.1);
-            $sheet->getPageSetup()->setPrintArea('A:F');
+            $sheet->getPageSetup()->setPrintArea('A:G');
             $sheet->getPageSetup()->setFitToWidth(1);
             $sheet->getPageSetup()->setFitToHeight(0);
 

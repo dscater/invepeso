@@ -19,6 +19,8 @@ class IngresoProducto extends Model
         "total_cancelado",
         "saldo",
         "tipo_compra", //CONTADO, CRÉDITO
+        "fecha",
+        "hora",
         "fecha_registro",
         "user_id",
         "estado_ingreso", //PENDIENTE, VERIFICADO
@@ -26,7 +28,12 @@ class IngresoProducto extends Model
         "status",
     ];
 
-    protected $appends = ["fecha_registro_t"];
+    protected $appends = ["fecha_registro_t", "fecha_t"];
+
+    public function getFechaTAttribute()
+    {
+        return date("d/m/Y", strtotime($this->fecha));
+    }
 
     public function getFechaRegistroTAttribute()
     {
@@ -58,9 +65,16 @@ class IngresoProducto extends Model
         return $this->hasMany(IngresoDetalle::class, 'ingreso_producto_id');
     }
 
+    public function ingreso_detalles_pendientes()
+    {
+        return $this->hasMany(IngresoDetalle::class, 'ingreso_producto_id')
+            ->where("estado_ingreso", "PENDIENTE");
+    }
+
     public function ingreso_detalles_faltantes()
     {
-        return $this->hasMany(IngresoDetalle::class, 'ingreso_producto_id')->where("faltantes", ">", 0);
+        return $this->hasMany(IngresoDetalle::class, 'ingreso_producto_id')
+            ->where("faltantes", ">", 0);
     }
 
     public function ingreso_pagos()

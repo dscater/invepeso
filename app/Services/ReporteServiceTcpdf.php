@@ -67,4 +67,28 @@ class ReporteServiceTcpdf extends TCPDF
         $pdf->SetFont('helvetica', $fw, $fontSize);
         $pdf->Cell($width, $height, $text, $border, 0, $al, $fill, '', 0, false);
     }
+
+    function lineaSeparadora($pdf, $tipo = 'continua')
+    {
+        $x1 = 7;
+        $x2 = 203;
+        $y = $pdf->GetY();
+
+        if ($tipo == 'punteada') {
+            $pdf->SetLineStyle([
+                'width' => 0.2,
+                'color' => [190, 198, 207],
+                'dash' => '1,1.5',
+            ]);
+        } else {
+            $pdf->SetLineStyle([
+                'width' => 0.4,
+                'color' => [170, 184, 197],
+            ]);
+        }
+
+        $pdf->Line($x1, $y, $x2, $y);
+
+        $pdf->SetY($y + 2);
+    }
 }

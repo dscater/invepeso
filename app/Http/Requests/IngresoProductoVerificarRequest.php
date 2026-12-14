@@ -32,7 +32,7 @@ class IngresoProductoVerificarRequest extends FormRequest
             "total" => "required",
             // "total_cancelado" => "required",
             "saldo" => "required",
-            "ingreso_detalles" => ["required", new IngresoDetalleVerificarRule()],
+            "ingreso_detalles_pendientes" => ["nullable", new IngresoDetalleVerificarRule()],
         ];
     }
 

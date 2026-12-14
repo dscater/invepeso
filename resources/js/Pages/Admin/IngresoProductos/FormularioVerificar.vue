@@ -4,6 +4,7 @@ import { watch, ref, computed, onMounted, nextTick } from "vue";
 // TOAST
 import { toast } from "vue3-toastify";
 import "vue3-toastify/dist/index.css";
+import { useDate } from "@/composables/useDate";
 const props = defineProps({
     form: {
         type: Object,
@@ -105,6 +106,8 @@ const agregarAlmacen = (detalle) => {
         sucursal_id: "",
         almacen_id: "",
         producto_id: detalle.producto_id,
+        fecha: useDate().getFechaActual(),
+        hora: useDate().getHoraActual(),
         cantidad: 0,
         tipo: "RECEPCION",
     });
@@ -112,7 +115,7 @@ const agregarAlmacen = (detalle) => {
 
 const totalesDetalles = computed(() => {
     const totales = {};
-    form.ingreso_detalles.forEach((detalle, index) => {
+    form.ingreso_detalles_pendientes.forEach((detalle, index) => {
         const verificado = getTotalRecibidoDetalle(detalle);
         totales[index] = {
             solicitado: detalle.cantidad,
@@ -168,13 +171,23 @@ onMounted(() => {
     <form @submit.prevent="enviarFormulario()">
         <div class="row">
             <div class="col-12">
-                <div class="card">
-                    <div class="card-body bg-dark text-white">
+                <div class="card shadow-none border-0">
+                    <div
+                        class="card-body bg-success-subtle text-dark fw-bold rounded pt-2"
+                    >
                         <div class="row">
+                            <div class="col-12">
+                                <h4
+                                    class="text-center text-success fs-5 fw-bold mb-0"
+                                >
+                                    RECEPCIÓN DE PRODUCTOS
+                                </h4>
+                            </div>
                             <div class="col-12">
                                 <span class="float-end text-sm"
                                     ><i class="fa fa-calendar-alt"></i>
-                                    {{ form.fecha_registro_t }}</span
+                                    {{ form.fecha_t }}
+                                    {{ form.hora ?? "" }}</span
                                 >
                                 <h4 class="text-primary fw-bold fs-5">
                                     <i class="fa fa-barcode"></i>
@@ -204,65 +217,75 @@ onMounted(() => {
             <div class="col-12">
                 <div
                     class="card mt-2"
-                    v-for="(detalle, index_detalle) in form.ingreso_detalles"
+                    v-for="(
+                        detalle, index_detalle
+                    ) in form.ingreso_detalles_pendientes"
                 >
                     <div class="card-header bg2">
-                        <div class="row">
+                        <div class="row g-2">
                             <div class="col-3">
                                 <h4
                                     class="fs-7 fw-bold text-white d-flex h-100 align-items-center"
                                 >
-                                    <i class="fa fa-box me-1"></i>
+                                    <i class="fa fa-box me-1 fs-5"></i>
                                     {{ detalle.producto.nombre }} <br />
                                     {{ detalle.producto.codigo }}
                                 </h4>
                             </div>
-                            <div class="col-3">
-                                <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold bgPrimary2 text-primary text-xs"
-                                    >
-                                        Solicitado:
-                                    </span>
-                                    <div
-                                        class="form-control bgPrimary2 text-primary fw-bold"
-                                        v-text="
-                                            totalesDetalles[index_detalle]
-                                                .solicitado
-                                        "
-                                    ></div>
-                                </div>
-                            </div>
-                            <div class="col-3">
-                                <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold bgActivo2 text-success text-xs"
-                                    >
-                                        Recibido:
-                                    </span>
-                                    <div
-                                        class="form-control bgActivo2 text-success fw-bold"
-                                        v-text="
-                                            totalesDetalles[index_detalle]
-                                                .verificado
-                                        "
-                                    ></div>
-                                </div>
-                            </div>
-                            <div class="col-3">
-                                <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold text-xs bgInactivo2 text-danger"
-                                    >
-                                        Faltantes:
-                                    </span>
-                                    <div
-                                        class="form-control bgInactivo2 text-danger fw-bold"
-                                        v-text="
-                                            totalesDetalles[index_detalle]
-                                                .faltantes
-                                        "
-                                    ></div>
+                            <div class="col-9">
+                                <div class="row g-1">
+                                    <div class="col-4">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold bgPrimary2 text-primary text-xs"
+                                            >
+                                                Solicitado:
+                                            </span>
+                                            <div
+                                                class="form-control bgPrimary2 text-primary fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].solicitado
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-4">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold bgActivo2 text-success text-xs"
+                                            >
+                                                Recibido:
+                                            </span>
+                                            <div
+                                                class="form-control bgActivo2 text-success fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].verificado
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold text-xs bgInactivo2 text-danger"
+                                            >
+                                                Faltantes:
+                                            </span>
+                                            <div
+                                                class="form-control bgInactivo2 text-danger fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].faltantes
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -300,7 +323,7 @@ onMounted(() => {
                                                 </div>
                                                 <div class="col-7">
                                                     <span
-                                                        class="fs-8 text-muted"
+                                                        class="text-xxs text-muted"
                                                         >Almacén</span
                                                     >
                                                     <el-select
@@ -323,7 +346,7 @@ onMounted(() => {
                                                 </div>
                                                 <div class="col-5">
                                                     <span
-                                                        class="fs-8 text-muted"
+                                                        class="text-xxs text-muted"
                                                         >Cantidad</span
                                                     >
                                                     <input
@@ -331,8 +354,38 @@ onMounted(() => {
                                                         v-model="
                                                             recepcion.cantidad
                                                         "
-                                                        class="form-control"
+                                                        class="form-control form-control-sm"
                                                     />
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="row">
+                                                        <div class="col-7">
+                                                            <span
+                                                                class="text-xxs text-muted"
+                                                                >Fecha</span
+                                                            >
+                                                            <input
+                                                                type="date"
+                                                                class="form-control form-control-sm"
+                                                                v-model="
+                                                                    recepcion.fecha
+                                                                "
+                                                            />
+                                                        </div>
+                                                        <div class="col-5">
+                                                            <span
+                                                                class="text-xxs text-muted"
+                                                                >Hora</span
+                                                            >
+                                                            <input
+                                                                type="time"
+                                                                class="form-control form-control-sm"
+                                                                v-model="
+                                                                    recepcion.hora
+                                                                "
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

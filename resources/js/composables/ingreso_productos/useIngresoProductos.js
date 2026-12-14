@@ -23,6 +23,7 @@ export const useIngresoProductos = () => {
         user_id: "",
         status: "",
         ingreso_detalles: [],
+        ingreso_detalles_pendientes: [],
         ingreso_recepcions: [],
         eliminados_recepcions: [],
         eliminados: [],

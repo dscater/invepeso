@@ -232,11 +232,17 @@ class IngresoProductoService
         $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
         $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
 
-        foreach ($datos["ingreso_detalles"] as $detalle) {
+        if (empty($datos["ingreso_detalles_pendientes"])) {
+            throw new Exception("No se agregó ninguna recepción");
+        }
+
+        foreach ($datos["ingreso_detalles_pendientes"] as $detalle) {
             $producto = Producto::findOrFail($detalle["producto_id"]);
             $total_verificado = 0;
             // recorrer las recepciones
             $array_recepcions = [];
+            if (!isset($detalle["ingreso_recepcions"]) || !$detalle["ingreso_recepcions"]) continue;
+
             foreach ($detalle["ingreso_recepcions"] as $key_detalle => $recepcion) {
                 $almacen = Almacen::find($recepcion["almacen_id"]);
                 if (!$recepcion["cantidad"] || (float)$recepcion["cantidad"] <= 0) {
@@ -251,8 +257,8 @@ class IngresoProductoService
                     "producto_id" => $detalle["producto_id"],
                     "cantidad" => $recepcion["cantidad"],
                     "tipo" => "RECEPCION",
-                    "fecha" => $fecha_actual,
-                    "hora" => $hora_actual,
+                    "fecha" => $recepcion["fecha"] ?? $fecha_actual,
+                    "hora" => $recepcion["hora"] ?? $hora_actual,
                     "user_id" => Auth::user()->id
                 ];
             }
@@ -260,16 +266,20 @@ class IngresoProductoService
             $total_faltantes = (float)$detalle["cantidad"] - (float)$total_verificado;
             $total_faltantes = number_format($total_faltantes, 2, ".", "");
 
+            $estado_faltante = NULL;
             $dato_ingreso_detalle = [
                 "verificado" => $total_verificado,
                 "faltantes" => $total_faltantes,
                 "observacion" => $detalle["observacion"] ?? NULL,
                 "cantidad_fisica" => $total_verificado,
+                "estado_ingreso" => "VERIFICADO",
             ];
 
             if ((float)$total_faltantes > 0) {
+                $estado_faltante = "PENDIENTE";
                 $count_faltantes++;
             }
+            $dato_ingreso_detalle["estado_faltantes"] = $estado_faltante;
 
             $ingreso_detalle = IngresoDetalle::findOrFail($detalle["id"]);
             // ACTUALIZAR CANTIDADES DEL DETALLE
@@ -342,6 +352,7 @@ class IngresoProductoService
             $total_faltantes = (float)$ingreso_detalle->cantidad - (float)$total_verificado;
             $total_faltantes = number_format($total_faltantes, 2, ".", "");
 
+            $estado_faltante = "COMPLETO";
             $dato_ingreso_detalle = [
                 "faltantes" => $total_faltantes,
                 "repuesto" => $total_repuesto,
@@ -349,8 +360,10 @@ class IngresoProductoService
                 "cantidad_fisica" => $total_verificado,
             ];
             if ((float)$total_faltantes > 0) {
+                $estado_faltante = "PENDIENTE";
                 $count_faltantes++;
             }
+            $dato_ingreso_detalle["estado_faltantes"] = $estado_faltante;
 
             // ACTUALIZAR CANTIDAD
             $ingreso_detalle->update($dato_ingreso_detalle);
@@ -736,6 +749,13 @@ class IngresoProductoService
     {
         $old_ingreso_producto = clone $ingreso_producto;
 
+        $verificados = $ingreso_producto->ingreso_detalles->where("estado_ingreso", "VERIFICADO")
+            ->count();
+
+        if ($verificados >  0) {
+            throw new Exception("No es posible eliminar este registro porque ya se recepcionó uno o mas Productos");
+        }
+
         foreach ($ingreso_producto->ingreso_detalles as $ingreso_detalle) {
             $ingreso_detalle = IngresoDetalle::findOrFail($ingreso_detalle->id);
             if ($ingreso_detalle->estado_ingreso == 'VERIFICADO') {
@@ -743,21 +763,22 @@ class IngresoProductoService
                 throw new Exception("No es posible eliminar la compra con código " . $ingreso_producto->codigo . " porque ya se verificó el producto " . $ingreso_detalle->producto->nombre);
             }
 
-            $producto = Producto::findOrFail($ingreso_detalle->producto_id);
+            // $producto = Producto::findOrFail($ingreso_detalle->producto_id);
             // REGISTRAR EGRESO STOCK
-            $this->kardex_producto_service->registrarMovimiento(
-                $ingreso_producto->sucursal_id,
-                "INGRESO DE PRODUCTO",
-                "EGRESO",
-                $ingreso_detalle->id,
-                $producto,
-                $ingreso_detalle->cantidad,
-                $ingreso_detalle->costo,
-                "Egreso por eliminación de Ingreso/Compra de Producto",
-                "IngresoDetalle",
-                $ingreso_detalle->id
-            );
-            $ingreso_detalle->delete();
+            // $this->kardex_producto_service->registrarMovimiento(
+            //     $ingreso_producto->sucursal_id,
+            //     $ingreso_producto->almacen_id,
+            //     "INGRESO DE PRODUCTO",
+            //     "EGRESO",
+            //     $ingreso_detalle->id,
+            //     $producto,
+            //     $ingreso_detalle->cantidad,
+            //     $ingreso_detalle->costo,
+            //     "Egreso por eliminación de Ingreso/Compra de Producto",
+            //     "IngresoDetalle",
+            //     $ingreso_detalle->id
+            // );
+            // $ingreso_detalle->delete();
         }
 
         $ingreso_producto->status = 0;
