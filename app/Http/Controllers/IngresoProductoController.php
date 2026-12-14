@@ -51,7 +51,12 @@ class IngresoProductoController extends Controller
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/IngresoProductos/Index");
+        $almacens = $this->almacen_service->listado();
+        $proveedors = $this->proveedor_service->listado();
+        return Inertia::render("Admin/IngresoProductos/Index", [
+            "almacens" => $almacens,
+            "proveedors" => $proveedors,
+        ]);
     }
 
     public function buscar(Request $request)
@@ -231,6 +236,10 @@ class IngresoProductoController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $proveedor_id = (string)$request->input("proveedor_id", "");
+        $almacen_id = (string)$request->input("almacen_id", "");
+        $fecha_ini = (string)$request->input("fecha_ini", "");
+        $fecha_fin = (string)$request->input("fecha_fin", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -247,7 +256,16 @@ class IngresoProductoController extends Controller
             ];
         }
 
-        $ingreso_productos = $this->ingreso_productoService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $ingreso_productos = $this->ingreso_productoService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $proveedor_id,
+            $almacen_id,
+            $fecha_ini,
+            $fecha_fin,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $ingreso_productos->items(),
             "total" => $ingreso_productos->total(),

@@ -44,13 +44,20 @@ class NotificacionUserService
         }
 
         // Búsqueda en múltiples columnas con LIKE
-        if (!empty($search) && !empty($columnsSerachLike)) {
-            $notificacion_users->where(function ($query) use ($search, $columnsSerachLike) {
-                foreach ($columnsSerachLike as $col) {
-                    $query->orWhere("$col", "LIKE", "%$search%");
-                }
+        // if (!empty($search) && !empty($columnsSerachLike)) {
+        //     $notificacion_users->where(function ($query) use ($search, $columnsSerachLike) {
+        //         foreach ($columnsSerachLike as $col) {
+        //             $query->orWhere("$col", "LIKE", "%$search%");
+        //         }
+        //     });
+        // }
+
+        $notificacion_users->whereHas("notificacion", function ($q) use ($search) {
+            $q->where(function ($query) use ($search) {
+                $query->orWhere("descripcion", "LIKE", "%$search%");
+                $query->orWhere("tipo", "LIKE", "%$search%");
             });
-        }
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {

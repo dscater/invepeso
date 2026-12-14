@@ -48,8 +48,15 @@ class TraspasoService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        $almacen_id,
+        $fecha_ini,
+        $fecha_fin,
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $traspasos = Traspaso::with([
             "sucursal_origen:id,nombre",
             "almacen_origen:id,nombre",
@@ -63,20 +70,6 @@ class TraspasoService
             $traspasos->where("sucursal_id", Auth::user()->sucursal_id);
         }
 
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $traspasos->where("traspasos.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $traspasos->whereBetween("traspasos.$key", $value);
-            }
-        }
-
         // Búsqueda en múltiples columnas con LIKE
         if (!empty($search) && !empty($columnsSerachLike)) {
             $traspasos->where(function ($query) use ($search, $columnsSerachLike) {
@@ -85,6 +78,17 @@ class TraspasoService
                 }
             });
         }
+
+        $traspasos->when($fecha_ini && $fecha_fin, function ($q) use ($fecha_ini, $fecha_fin) {
+            $q->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
+        });
+
+        $traspasos->when($almacen_id, function ($q) use ($almacen_id) {
+            $q->where(function ($q2) use ($almacen_id) {
+                $q2->orWhere("almacen_origen_id", $almacen_id);
+                $q2->orWhere("almacen_destino_id", $almacen_id);
+            });
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {

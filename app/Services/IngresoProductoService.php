@@ -53,8 +53,16 @@ class IngresoProductoService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        $proveedor_id,
+        $almacen_id,
+        $fecha_ini,
+        $fecha_fin,
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $ingreso_productos = IngresoProducto::with([
             "sucursal:id,nombre",
             "almacen:id,nombre",
@@ -68,20 +76,6 @@ class IngresoProductoService
             $ingreso_productos->where("sucursal_id", Auth::user()->sucursal_id);
         }
 
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $ingreso_productos->where("ingreso_productos.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $ingreso_productos->whereBetween("ingreso_productos.$key", $value);
-            }
-        }
-
         // Búsqueda en múltiples columnas con LIKE
         if (!empty($search) && !empty($columnsSerachLike)) {
             $ingreso_productos->where(function ($query) use ($search, $columnsSerachLike) {
@@ -90,6 +84,18 @@ class IngresoProductoService
                 }
             });
         }
+
+        $ingreso_productos->when($fecha_ini && $fecha_fin, function ($q) use ($fecha_ini, $fecha_fin) {
+            $q->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
+        });
+
+        $ingreso_productos->when($proveedor_id, function ($q) use ($proveedor_id) {
+            $q->where("proveedor_id", $proveedor_id);
+        });
+
+        $ingreso_productos->when($almacen_id, function ($q) use ($almacen_id) {
+            $q->where("almacen_id", $almacen_id);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {

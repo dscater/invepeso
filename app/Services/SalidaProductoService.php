@@ -43,8 +43,15 @@ class SalidaProductoService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        $almacen_id,
+        $fecha_ini,
+        $fecha_fin,
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $salida_productos = SalidaProducto::with([
             "sucursal:id,nombre",
             "almacen:id,nombre",
@@ -52,20 +59,6 @@ class SalidaProductoService
             "user:id,nombre,paterno,materno",
         ])
             ->select("salida_productos.*");
-
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $salida_productos->where("salida_productos.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $salida_productos->whereBetween("salida_productos.$key", $value);
-            }
-        }
 
         // Búsqueda en múltiples columnas con LIKE
         if (!empty($search) && !empty($columnsSerachLike)) {
@@ -75,6 +68,14 @@ class SalidaProductoService
                 }
             });
         }
+
+        $salida_productos->when($fecha_ini && $fecha_fin, function ($q) use ($fecha_ini, $fecha_fin) {
+            $q->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
+        });
+
+        $salida_productos->when($almacen_id, function ($q) use ($almacen_id) {
+            $q->where("almacen_id", $almacen_id);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {

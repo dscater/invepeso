@@ -55,7 +55,7 @@ class ProveedorController extends Controller
 
         $columnsSerachLike = [
             "nombre",
-            "descripcion",
+            "contacto",
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];

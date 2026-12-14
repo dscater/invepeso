@@ -8,7 +8,12 @@ import { useAxios } from "@/composables/axios/useAxios";
 import { ref, onMounted, onBeforeMount } from "vue";
 import Formulario from "./Formulario.vue";
 const { props: props_page } = usePage();
-
+const props = defineProps({
+    almacens: {
+        type: Array,
+        default: () => [],
+    },
+});
 const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
 const { axiosDelete } = useAxios();
 
@@ -158,21 +163,46 @@ function tablaConError() {
                     </div>
                     <div class="col-md-8 my-1">
                         <div class="row justify-content-end">
-                            <div class="col-md-5">
-                                <div class="input-group">
-                                    <input
-                                        type="search"
-                                        v-model="multiSearch.search"
-                                        placeholder="Buscar"
-                                        class="form-control border-1 border-right-0"
-                                    />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default bg-white rounded-0"
-                                            @click="updateDatos"
-                                        >
-                                            <i class="fa fa-search"></i>
-                                        </button>
+                            <div class="col-md-6">
+                                <label class="text-xs">Almacén</label>
+                                <el-select
+                                    v-model="multiSearch.almacen_id"
+                                    no-data-text="Sin datos"
+                                    no-match-text="Sin resultados"
+                                    placeholder="Todos"
+                                    filterable
+                                    clearable
+                                >
+                                    <el-option
+                                        value=""
+                                        label="Todos"
+                                    ></el-option>
+                                    <el-option
+                                        v-for="item in almacens"
+                                        :key="item.id"
+                                        :value="item.id"
+                                        :label="`${item.nombre} ${item.sucursal ? ' - ' + item.sucursal.nombre : ''}`"
+                                    ></el-option>
+                                </el-select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-xs">Fecha </label>
+                                <div class="row g-1">
+                                    <div class="col-6">
+                                        <input
+                                            type="date"
+                                            v-model="multiSearch.fecha_ini"
+                                            class="form-control"
+                                            @change="actualizarResumen"
+                                        />
+                                    </div>
+                                    <div class="col-6">
+                                        <input
+                                            type="date"
+                                            v-model="multiSearch.fecha_fin"
+                                            class="form-control"
+                                            @change="actualizarResumen"
+                                        />
                                     </div>
                                 </div>
                             </div>
@@ -223,22 +253,44 @@ function tablaConError() {
                                 >
                             </template>
                             <template #ubicacion_origen="{ item }">
-                                <span class="text-dark text-sm">{{
-                                    item.almacen_origen?.nombre
-                                }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
-                                    item.sucursal_origen?.nombre
-                                }}</span>
+                                <div
+                                    :class="{
+                                        'text-primary':
+                                            item.almacen_origen.id ==
+                                            multiSearch.almacen_id,
+                                        'text-dark':
+                                            item.almacen_origen.id !=
+                                            multiSearch.almacen_id,
+                                    }"
+                                >
+                                    <span class="text-sm">{{
+                                        item.almacen_origen?.nombre
+                                    }}</span>
+                                    -
+                                    <span class="text-sm">{{
+                                        item.sucursal_origen?.nombre
+                                    }}</span>
+                                </div>
                             </template>
                             <template #ubicacion_destino="{ item }">
-                                <span class="text-dark text-sm">{{
-                                    item.almacen_destino?.nombre
-                                }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
-                                    item.sucursal_destino?.nombre
-                                }}</span>
+                                <div
+                                    :class="{
+                                        'text-primary':
+                                            item.almacen_destino.id ==
+                                            multiSearch.almacen_id,
+                                        'text-dark':
+                                            item.almacen_destino.id !=
+                                            multiSearch.almacen_id,
+                                    }"
+                                >
+                                    <span class="text-sm">{{
+                                        item.almacen_destino?.nombre
+                                    }}</span>
+                                    -
+                                    <span class="text-sm">{{
+                                        item.sucursal_destino?.nombre
+                                    }}</span>
+                                </div>
                             </template>
                             <template #user="{ item }">
                                 <span class=""

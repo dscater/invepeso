@@ -412,7 +412,7 @@ const actualizarResumen = () => {
                                     no-data-text="Sin datos"
                                     no-match-text="Sin resultados"
                                     placeholder="Todos"
-                                    filtereable
+                                    filterable
                                     clearable
                                     @change="actualizarResumen"
                                 >

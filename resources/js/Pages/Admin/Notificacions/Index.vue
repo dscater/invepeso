@@ -96,16 +96,14 @@ function tablaConError() {
                                     <input
                                         v-model="multiSearch.search"
                                         placeholder="Buscar"
-                                        class="form-control border-1 border-right-0"
+                                        class="form-control"
                                     />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default rounded-0 border-left-0"
-                                            @click="updateDatos"
-                                        >
-                                            <i class="fa fa-search"></i>
-                                        </button>
-                                    </div>
+                                    <button
+                                        class="btn btn-outline-primary"
+                                        @click="updateDatos"
+                                    >
+                                        <i class="fa fa-search"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>

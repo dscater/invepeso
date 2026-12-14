@@ -55,7 +55,6 @@ class CategoriaController extends Controller
 
         $columnsSerachLike = [
             "nombre",
-            "descripcion",
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];

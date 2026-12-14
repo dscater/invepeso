@@ -41,11 +41,8 @@ class NotificacionUserController extends Controller
         $orderAsc = $request->orderAsc;
 
         $columnsSerachLike = [
-            "codigo",
-            "modelo",
-            "marca",
-            "talla",
-            "nombre"
+            "notificacions.descripcion",
+            "notificacions.tipo"
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];

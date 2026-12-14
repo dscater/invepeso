@@ -55,7 +55,6 @@ class UnidadMedidaController extends Controller
 
         $columnsSerachLike = [
             "nombre",
-            "descripcion",
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];

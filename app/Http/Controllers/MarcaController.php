@@ -55,7 +55,6 @@ class MarcaController extends Controller
 
         $columnsSerachLike = [
             "nombre",
-            "descripcion",
         ];
         $columnsFilter = [];
         $columnsBetweenFilter = [];

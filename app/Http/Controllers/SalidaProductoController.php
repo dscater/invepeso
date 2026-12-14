@@ -40,7 +40,10 @@ class SalidaProductoController extends Controller
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/SalidaProductos/Index");
+        $almacens = $this->almacen_service->listado();
+        return Inertia::render("Admin/SalidaProductos/Index", [
+            "almacens" => $almacens
+        ]);
     }
 
     /**
@@ -60,6 +63,9 @@ class SalidaProductoController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $almacen_id = (string)$request->input("almacen_id", "");
+        $fecha_ini = (string)$request->input("fecha_ini", "");
+        $fecha_fin = (string)$request->input("fecha_fin", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -76,7 +82,15 @@ class SalidaProductoController extends Controller
             ];
         }
 
-        $salida_productos = $this->salida_productoService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $salida_productos = $this->salida_productoService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $almacen_id,
+            $fecha_ini,
+            $fecha_fin,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $salida_productos->items(),
             "total" => $salida_productos->total(),

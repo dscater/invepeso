@@ -39,7 +39,10 @@ class TraspasoController extends Controller
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/Traspasos/Index");
+        $almacens = $this->almacen_service->listado();
+        return Inertia::render("Admin/Traspasos/Index", [
+            "almacens" => $almacens
+        ]);
     }
 
     /**
@@ -59,6 +62,9 @@ class TraspasoController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $almacen_id = (string)$request->input("almacen_id", "");
+        $fecha_ini = (string)$request->input("fecha_ini", "");
+        $fecha_fin = (string)$request->input("fecha_fin", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -75,7 +81,15 @@ class TraspasoController extends Controller
             ];
         }
 
-        $traspasos = $this->traspasoService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $traspasos = $this->traspasoService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $almacen_id,
+            $fecha_ini,
+            $fecha_fin,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $traspasos->items(),
             "total" => $traspasos->total(),
