@@ -373,6 +373,15 @@ onUnmounted(() => {
                     <ItemMenu
                         v-if="
                             permisos == '*' ||
+                            permisos.includes('kardex_productos.index')
+                        "
+                        :label="'Movimiento diario'"
+                        :ruta="'kardex_productos.index'"
+                        :icon="'fa fa-table'"
+                    ></ItemMenu>
+                    <ItemMenu
+                        v-if="
+                            permisos == '*' ||
                             permisos.includes('productos.actualizacionPrecios')
                         "
                         :label="'Actualización de precios'"

@@ -51,6 +51,7 @@ use App\Http\Controllers\IngresoFaltanteController;
 use App\Http\Controllers\IngresoPagoController;
 use App\Http\Controllers\IngresoProductoController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\KardexProductoController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\MovimientoCajaController;
 use App\Http\Controllers\NotificacionUserController;
@@ -318,6 +319,14 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::get("movimiento_cajas/listado", [MovimientoCajaController::class, 'listado'])->name("movimiento_cajas.listado");
     Route::get("movimiento_cajas/resumen", [MovimientoCajaController::class, 'resumen'])->name("movimiento_cajas.resumen");
     Route::resource("movimiento_cajas", MovimientoCajaController::class)->only(
+        ["index", "create", "store", "edit", "show", "update", "destroy"]
+    );
+
+    // KARDEX PRODUCTOS
+    Route::get("kardex_productos/paginado", [KardexProductoController::class, 'paginado'])->name("kardex_productos.paginado");
+    Route::get("kardex_productos/listado", [KardexProductoController::class, 'listado'])->name("kardex_productos.listado");
+    Route::get("kardex_productos/pdf", [KardexProductoController::class, 'pdf'])->name("kardex_productos.pdf");
+    Route::resource("kardex_productos", KardexProductoController::class)->only(
         ["index", "create", "store", "edit", "show", "update", "destroy"]
     );
 

@@ -27,4 +27,24 @@ class KardexProducto extends Model
         "fecha",
         "status",
     ];
+
+    public function sucursal()
+    {
+        return $this->belongsTo(Sucursal::class, 'sucursal_id');
+    }
+
+    public function almacen()
+    {
+        return $this->belongsTo(Almacen::class, 'almacen_id');
+    }
+
+    public function ingreso_detalle()
+    {
+        return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
+    }
+
+    public function venta_detalle()
+    {
+        return $this->belongsTo(VentaDetalle::class, 'registro_id');
+    }
 }

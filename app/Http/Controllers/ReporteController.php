@@ -920,37 +920,61 @@ class ReporteController extends Controller
         $unidad_medida_id =  $request->unidad_medida_id;
         $almacen_id =  $request->almacen_id;
         $formato =  $request->formato;
-        $productos = Producto::select(
-            'productos.*',
-            DB::raw('COALESCE(SUM(producto_sucursals.stock_actual),0) as stock_total')
 
-        )->with(["categoria:id,nombre", "marca:id,nombre"])
-            ->leftJoin('producto_sucursals', function ($join) use ($almacen_id) {
-                $join->on('productos.id', '=', 'producto_sucursals.producto_id');
-                if (!empty($almacen_id) && $almacen_id != 'todos') {
-                    $join->where('producto_sucursals.almacen_id', $almacen_id);
+        $usuario = Auth::user();
+
+        $stockSubquery = DB::table('producto_sucursals')
+            ->select('producto_id')
+            ->selectRaw('SUM(stock_actual) AS stock_total')
+            ->when(
+                !empty($almacen_id) && $almacen_id != 'todos',
+                function ($query) use ($almacen_id) {
+                    $query->where('almacen_id', $almacen_id);
                 }
-
-                if (Auth::user()->tipo != 'ADMINISTRACIÓN') {
-                    $join->where("producto_sucursals.sucursal_id", Auth::user()->sucursal_id);
+            )
+            ->when(
+                $usuario->tipo != 'ADMINISTRACIÓN',
+                function ($query) use ($usuario) {
+                    $query->where('sucursal_id', $usuario->sucursal_id);
                 }
-            });
+            )
+            ->groupBy('producto_id');
 
-        if (!empty($categoria_id) && $categoria_id != 'todos') {
-            $productos->where('productos.categoria_id', $categoria_id);
-        }
-
-        if (!empty($marca_id) && $marca_id != 'todos') {
-            $productos->where('productos.marca_id', $marca_id);
-        }
-
-        if (!empty($unidad_medida_id) && $unidad_medida_id != 'todos') {
-            $productos->where('productos.unidad_medida_id', $unidad_medida_id);
-        }
-
-        $productos = $productos
-            ->groupBy('productos.id')
+        $productos = Producto::query()
+            ->leftJoinSub($stockSubquery, 'stock_productos', function ($join) {
+                $join->on(
+                    'productos.id',
+                    '=',
+                    'stock_productos.producto_id'
+                );
+            })
+            ->select('productos.*')
+            ->selectRaw('COALESCE(stock_productos.stock_total, 0) AS stock_total')
+            ->with([
+                'categoria:id,nombre',
+                'marca:id,nombre',
+                'unidad_medida:id,nombre'
+            ])
+            ->when(
+                !empty($categoria_id) && $categoria_id != 'todos',
+                function ($query) use ($categoria_id) {
+                    $query->where('productos.categoria_id', $categoria_id);
+                }
+            )
+            ->when(
+                !empty($marca_id) && $marca_id != 'todos',
+                function ($query) use ($marca_id) {
+                    $query->where('productos.marca_id', $marca_id);
+                }
+            )
+            ->when(
+                !empty($unidad_medida_id) && $unidad_medida_id != 'todos',
+                function ($query) use ($unidad_medida_id) {
+                    $query->where('productos.unidad_medida_id', $unidad_medida_id);
+                }
+            )
             ->get();
+
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
