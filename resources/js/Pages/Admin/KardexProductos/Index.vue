@@ -1,7 +1,7 @@
 <script setup>
 import Content from "@/Components/Content.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
-import { ref, computed, onBeforeUnmount } from "vue";
+import { ref, computed, onBeforeUnmount, watch } from "vue";
 import { useDate } from "@/composables/useDate";
 import { useFormater } from "@/composables/useFormater";
 import axios from "axios";
@@ -81,15 +81,28 @@ const getFechaAtual = () => {
 // =============================================
 // FILTROS
 // =============================================
-
 const multiSearch = ref({
-    search: "",
+    search: props.search ?? "",
     almacen_id: props.almacen_id ?? "",
     producto_id: props.producto_id ?? "",
     fecha_ini: props.fecha_ini ?? getFechaAtual(),
     fecha_fin: props.fecha_fin ?? getFechaAtual(),
     user_id: props.user_id ?? "",
 });
+// const multiSearch = ref({
+//     search: "",
+//     almacen_id: props.almacen_id ?? "",
+//     producto_id: props.producto_id ?? "",
+//     fecha_ini:
+//         props.fecha_ini && props.fecha_ini != ""
+//             ? props.fecha_ini
+//             : getFechaAtual(),
+//     fecha_fin:
+//         props.fecha_fin && props.fecha_fin != ""
+//             ? props.fecha_fin
+//             : getFechaAtual(),
+//     user_id: props.user_id ?? "",
+// });
 
 const cargando = ref(false);
 

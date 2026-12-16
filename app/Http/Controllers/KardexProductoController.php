@@ -218,7 +218,10 @@ class KardexProductoController extends Controller
             'usuario_abrev'
         ]);
 
-
+        $request->merge([
+            'fecha_ini' => $request->input('fecha_ini', now()->format('Y-m-d')),
+            'fecha_fin' => $request->input('fecha_fin', now()->format('Y-m-d')),
+        ]);
         $filtros = $request->validate([
             'search' => 'nullable|string|max:100',
             'almacen_id' => 'nullable|integer',

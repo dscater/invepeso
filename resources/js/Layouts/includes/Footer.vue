@@ -12,7 +12,7 @@ onBeforeUnmount(() => {
 
 <template>
     <!-- Main Footer -->
-    <footer class="app-footer bgYellow2">
+    <footer class="app-footer bg1">
         <!-- To the right -->
         <!-- <div class="float-right d-none d-sm-inline">
             <a href="https://github.com/dscater" target="_blank"
@@ -22,7 +22,7 @@ onBeforeUnmount(() => {
         <!-- Default to the left -->
         <strong
             >Copyright &copy; {{ new Date().getFullYear() }}
-            <a href="/" class="text-principal">{{
+            <a href="/" class="text-white">{{
                 configuracionStore.oConfiguracion.nombre_sistema
             }}</a
             >.</strong
