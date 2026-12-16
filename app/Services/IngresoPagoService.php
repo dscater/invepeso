@@ -124,8 +124,8 @@ class IngresoPagoService
             "monto_efectivo" => $datos["monto_efectivo"],
             "monto_qr" => $datos["monto_qr"],
             "monto_total" => $monto_total,
-            "fecha" => date("Y-m-d"),
-            "hora" => date("H:i:s"),
+            "fecha" => $datos["fecha"] ?? date("Y-m-d"),
+            "hora" => $datos["hora"] ?? date("H:i:s"),
             "user_id" => Auth::user()->id,
         ]);
 
@@ -253,6 +253,8 @@ class IngresoPagoService
             "monto_efectivo" => $monto_efectivo,
             "monto_qr" => $monto_qr,
             "monto_total" => $monto_total,
+            "fecha" => $datos["fecha"] ?? date("Y-m-d"),
+            "hora" => $datos["hora"] ?? date("H:i:s"),
         ]);
 
         // RECARGAR RELACIÓN DE PAGOS

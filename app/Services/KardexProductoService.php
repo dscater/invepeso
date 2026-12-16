@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Almacen;
 
 use App\Services\ReporteServiceTcpdf;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -158,6 +159,7 @@ class KardexProductoService
             'monto_saldo' => $montoSaldo,
             'cu' => $cu,
             'fecha' => now('America/La_Paz')->toDateString(),
+            "user_id" => Auth::user()->id
         ];
 
         KardexProducto::create($datosMovimiento);

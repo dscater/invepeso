@@ -214,111 +214,18 @@ function tablaConError() {
                             <i class="fa fa-plus"></i> Nuevo Movimiento
                         </Link>
                     </div>
-                    <div class="col-md-12 my-1">
-                        <div class="row justify-content-end">
-                            <div class="col-md-4">
-                                <div class="row">
-                                    <div class="col-6">
-                                        <span class="text-muted text-xs"
-                                            >Desde</span
-                                        >
-                                        <input
-                                            type="date"
-                                            class="form-control"
-                                            v-model="multiSearch.fecha_ini"
-                                            @keyup="actualizarResumen"
-                                            @change="actualizarResumen"
-                                        />
-                                    </div>
-                                    <div class="col-6">
-                                        <span class="text-muted text-xs"
-                                            >Hasta</span
-                                        >
-                                        <input
-                                            type="date"
-                                            class="form-control"
-                                            v-model="multiSearch.fecha_fin"
-                                            @keyup="actualizarResumen"
-                                            @change="actualizarResumen"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <span class="text-muted text-xs">Usuario</span>
-                                <div class="input-group">
-                                    <span class="input-group-text">
-                                        <i class="fa fa-users"></i>
-                                    </span>
-                                    <div class="form-control border-0 p-0">
-                                        <el-select
-                                            v-model="multiSearch.user_id"
-                                            class="el-select-input-group-right"
-                                            no-data-text="Sin datos"
-                                            no-match-text="Sin resultados"
-                                            placeholder="Todos los usuarios"
-                                            filterable
-                                            clearable
-                                            @change="actualizarResumen"
-                                        >
-                                            <el-option
-                                                value=""
-                                                label="Todos los usuarios"
-                                            />
-                                            <el-option
-                                                v-for="item in usuarios"
-                                                :key="item.id"
-                                                :value="item.id"
-                                                :label="`${item.full_name}`"
-                                            ></el-option>
-                                        </el-select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <span class="text-muted text-xs">Almacén</span>
-                                <div class="input-group">
-                                    <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
-                                    </span>
-                                    <div class="form-control border-0 p-0">
-                                        <el-select
-                                            v-model="multiSearch.almacen_id"
-                                            class="el-select-input-group-right"
-                                            no-data-text="Sin datos"
-                                            no-match-text="Sin resultados"
-                                            placeholder="Todos los almacenes"
-                                            filterable
-                                            clearable
-                                            @change="actualizarResumen"
-                                        >
-                                            <el-option
-                                                value=""
-                                                label="Todos los almacenes"
-                                            />
-                                            <el-option
-                                                v-for="item in almacens"
-                                                :key="item.id"
-                                                :value="item.id"
-                                                :label="`${item.nombre} - ${item.sucursal.nombre}`"
-                                            ></el-option>
-                                        </el-select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-                <div class="row">
+                <div class="row my-1">
                     <div class="col-12">
                         <div class="row">
-                            <div class="col-md-4 mb-2">
-                                <div class="card">
+                            <div class="col-md-4">
+                                <div class="card shadow-sm border-0">
                                     <div
-                                        class="card-header bgActivo2 text-success"
+                                        class="card-header p-2 px-3 bgActivo2 text-success"
                                     >
                                         <div class="row">
                                             <div class="col-6 fw-bold">
+                                                <i class="fa fa-arrow-up"></i>
                                                 Ingresos
                                             </div>
                                             <div
@@ -328,7 +235,7 @@ function tablaConError() {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body text-success">
+                                    <div class="card-body p-2 text-success">
                                         <div class="row">
                                             <div class="col-6 text-center">
                                                 {{ resumen.ingresos_qr }}<br />
@@ -343,13 +250,14 @@ function tablaConError() {
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-2">
-                                <div class="card">
+                            <div class="col-md-4">
+                                <div class="card shadow-sm border-0">
                                     <div
-                                        class="card-header bgInactivo2 text-danger"
+                                        class="card-header p-2 px-3 bgInactivo2 text-danger"
                                     >
                                         <div class="row">
                                             <div class="col-6 fw-bold">
+                                                <i class="fa fa-arrow-down"></i>
                                                 Egresos
                                             </div>
                                             <div
@@ -359,7 +267,7 @@ function tablaConError() {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body text-danger">
+                                    <div class="card-body p-2 text-danger">
                                         <div class="row">
                                             <div class="col-6 text-center">
                                                 {{ resumen.egresos_qr }}<br />
@@ -374,13 +282,14 @@ function tablaConError() {
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-2">
-                                <div class="card">
+                            <div class="col-md-4">
+                                <div class="card shadow-sm border-0">
                                     <div
-                                        class="card-header bgPrimary2 text-primary"
+                                        class="card-header p-2 px-3 bgPrimary2 text-primary"
                                     >
                                         <div class="row">
                                             <div class="col-6 fw-bold">
+                                                <i class="fa fa-wallet"></i>
                                                 Total Caja
                                             </div>
                                             <div
@@ -390,7 +299,7 @@ function tablaConError() {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body text-primary">
+                                    <div class="card-body p-2 text-primary">
                                         <div class="row">
                                             <div class="col-6 text-center">
                                                 {{ resumen.total_caja_qr
@@ -408,130 +317,245 @@ function tablaConError() {
                             </div>
                         </div>
                     </div>
-                    <div class="col-12">
-                        <div
-                            v-if="!tablaLista && !tablaError"
-                            class="table-loading-overlay"
-                        >
-                            <MiTableSkeleton
-                                theme="light"
-                                responsive
-                                responsive-breakpoint="900px"
-                                :rows="8"
-                                :columns="headers.length || 5"
-                                :show-toolbar="true"
-                                :show-pagination="true"
-                            />
-                        </div>
+                    <div class="col-md-12 my-1">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header p-2">
+                                <div class="row justify-content-end">
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <span class="text-muted text-xs"
+                                                    >Desde</span
+                                                >
+                                                <input
+                                                    type="date"
+                                                    class="form-control"
+                                                    v-model="
+                                                        multiSearch.fecha_ini
+                                                    "
+                                                    @keyup="actualizarResumen"
+                                                    @change="actualizarResumen"
+                                                />
+                                            </div>
+                                            <div class="col-6">
+                                                <span class="text-muted text-xs"
+                                                    >Hasta</span
+                                                >
+                                                <input
+                                                    type="date"
+                                                    class="form-control"
+                                                    v-model="
+                                                        multiSearch.fecha_fin
+                                                    "
+                                                    @keyup="actualizarResumen"
+                                                    @change="actualizarResumen"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-muted text-xs"
+                                            >Usuario</span
+                                        >
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa fa-users"></i>
+                                            </span>
+                                            <div
+                                                class="form-control border-0 p-0"
+                                            >
+                                                <el-select
+                                                    v-model="
+                                                        multiSearch.user_id
+                                                    "
+                                                    class="el-select-input-group-right"
+                                                    no-data-text="Sin datos"
+                                                    no-match-text="Sin resultados"
+                                                    placeholder="Todos los usuarios"
+                                                    filterable
+                                                    clearable
+                                                    @change="actualizarResumen"
+                                                >
+                                                    <el-option
+                                                        value=""
+                                                        label="Todos los usuarios"
+                                                    />
+                                                    <el-option
+                                                        v-for="item in usuarios"
+                                                        :key="item.id"
+                                                        :value="item.id"
+                                                        :label="`${item.full_name}`"
+                                                    ></el-option>
+                                                </el-select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-muted text-xs"
+                                            >Almacén</span
+                                        >
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa fa-warehouse"></i>
+                                            </span>
+                                            <div
+                                                class="form-control border-0 p-0"
+                                            >
+                                                <el-select
+                                                    v-model="
+                                                        multiSearch.almacen_id
+                                                    "
+                                                    class="el-select-input-group-right"
+                                                    no-data-text="Sin datos"
+                                                    no-match-text="Sin resultados"
+                                                    placeholder="Todos los almacenes"
+                                                    filterable
+                                                    clearable
+                                                    @change="actualizarResumen"
+                                                >
+                                                    <el-option
+                                                        value=""
+                                                        label="Todos los almacenes"
+                                                    />
+                                                    <el-option
+                                                        v-for="item in almacens"
+                                                        :key="item.id"
+                                                        :value="item.id"
+                                                        :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                                    ></el-option>
+                                                </el-select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
-                        <div v-if="tablaError" class="table-error-message">
-                            No se pudieron cargar los registros.
-                        </div>
-                        <MiTable
-                            v-show="tablaLista"
-                            :tableClass="'bg-white mitabla'"
-                            ref="miTable"
-                            :cols="headers"
-                            :api="true"
-                            :url="route('movimiento_cajas.paginado')"
-                            :per-page="10"
-                            :numPages="5"
-                            :multiSearch="multiSearch"
-                            :syncOrderBy="'id'"
-                            :syncOrderAsc="'DESC'"
-                            table-responsive
-                            :header-class="'bg__primary'"
-                            fixed-header
-                            @ready="tablaPreparada"
-                            @load-error="tablaConError"
-                        >
-                            <template #ubicacion="{ item }">
-                                <span class="text-dark text-sm">{{
-                                    item.almacen?.nombre
-                                }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
-                                    item.sucursal?.nombre
-                                }}</span>
-                            </template>
-                            <template #monto_total="{ item }">
-                                <span
-                                    class="badge text-sm"
-                                    :class="{
-                                        'bg-danger':
-                                            item.tipo_movimiento == 'EGRESO',
-                                        'bg-success':
-                                            item.tipo_movimiento == 'INGRESO',
-                                    }"
-                                    >Bs. {{ item.monto_total }}</span
-                                >
-                            </template>
-                            <template #user="{ item }">
-                                <span class="text-dark text-sm"
-                                    >{{ item.user?.nombre }}
-                                    {{ item.user?.paterno }}
-                                    {{ item.user?.materno }}</span
-                                >
-                            </template>
-                            <template #accion="{ item }">
-                                <template
-                                    v-if="
-                                        item.tipo == 'MOVIMIENTO DE CAJA' &&
-                                        (props_page.auth?.user.permisos ==
-                                            '*' ||
-                                            props_page.auth?.user.permisos.includes(
-                                                'movimiento_cajas.edit',
-                                            ))
-                                    "
-                                >
-                                    <el-tooltip
-                                        class="box-item"
-                                        effect="dark"
-                                        content="Editar"
-                                        placement="left-start"
+                            <div
+                                v-if="!tablaLista && !tablaError"
+                                class="table-loading-overlay"
+                            >
+                                <MiTableSkeleton
+                                    theme="light"
+                                    responsive
+                                    responsive-breakpoint="900px"
+                                    :rows="8"
+                                    :columns="headers.length || 5"
+                                    :show-toolbar="true"
+                                    :show-pagination="true"
+                                />
+                            </div>
+
+                            <div v-if="tablaError" class="table-error-message">
+                                No se pudieron cargar los registros.
+                            </div>
+                            <MiTable
+                                v-show="tablaLista"
+                                :tableClass="'bg-white mitabla'"
+                                ref="miTable"
+                                :cols="headers"
+                                :api="true"
+                                :url="route('movimiento_cajas.paginado')"
+                                :per-page="10"
+                                :numPages="5"
+                                :multiSearch="multiSearch"
+                                :syncOrderBy="'id'"
+                                :syncOrderAsc="'DESC'"
+                                table-responsive
+                                :header-class="'bg__primary'"
+                                fixed-header
+                                @ready="tablaPreparada"
+                                @load-error="tablaConError"
+                            >
+                                <template #ubicacion="{ item }">
+                                    <span class="text-dark text-sm">{{
+                                        item.almacen?.nombre
+                                    }}</span>
+                                    -
+                                    <span class="text-dark text-sm">{{
+                                        item.sucursal?.nombre
+                                    }}</span>
+                                </template>
+                                <template #monto_total="{ item }">
+                                    <span
+                                        class="badge text-sm"
+                                        :class="{
+                                            'bg-danger':
+                                                item.tipo_movimiento ==
+                                                'EGRESO',
+                                            'bg-success':
+                                                item.tipo_movimiento ==
+                                                'INGRESO',
+                                        }"
+                                        >Bs. {{ item.monto_total }}</span
                                     >
-                                        <Link
-                                            class="btn btn-warning"
-                                            :href="
-                                                route(
+                                </template>
+                                <template #user="{ item }">
+                                    <span class="text-dark text-sm"
+                                        >{{ item.user?.nombre }}
+                                        {{ item.user?.paterno }}
+                                        {{ item.user?.materno }}</span
+                                    >
+                                </template>
+                                <template #accion="{ item }">
+                                    <template
+                                        v-if="
+                                            item.tipo == 'MOVIMIENTO DE CAJA' &&
+                                            (props_page.auth?.user.permisos ==
+                                                '*' ||
+                                                props_page.auth?.user.permisos.includes(
                                                     'movimiento_cajas.edit',
-                                                    item.id,
-                                                )
-                                            "
-                                        >
-                                            <i class="fa fa-pen"></i></Link
-                                    ></el-tooltip>
-                                </template>
-
-                                <template
-                                    v-if="
-                                        item.tipo == 'MOVIMIENTO DE CAJA' &&
-                                        (props_page.auth?.user.permisos ==
-                                            '*' ||
-                                            props_page.auth?.user.permisos.includes(
-                                                'movimiento_cajas.destroy',
-                                            ))
-                                    "
-                                >
-                                    <el-tooltip
-                                        class="box-item"
-                                        effect="dark"
-                                        content="Eliminar"
-                                        placement="left-start"
+                                                ))
+                                        "
                                     >
-                                        <button
-                                            class="btn btn-danger"
-                                            @click="
-                                                eliminarMovimientoCaja(item)
-                                            "
+                                        <el-tooltip
+                                            class="box-item"
+                                            effect="dark"
+                                            content="Editar"
+                                            placement="left-start"
                                         >
-                                            <i
-                                                class="fa fa-trash-alt"
-                                            ></i></button
-                                    ></el-tooltip>
+                                            <Link
+                                                class="btn btn-warning"
+                                                :href="
+                                                    route(
+                                                        'movimiento_cajas.edit',
+                                                        item.id,
+                                                    )
+                                                "
+                                            >
+                                                <i class="fa fa-pen"></i></Link
+                                        ></el-tooltip>
+                                    </template>
+
+                                    <template
+                                        v-if="
+                                            item.tipo == 'MOVIMIENTO DE CAJA' &&
+                                            (props_page.auth?.user.permisos ==
+                                                '*' ||
+                                                props_page.auth?.user.permisos.includes(
+                                                    'movimiento_cajas.destroy',
+                                                ))
+                                        "
+                                    >
+                                        <el-tooltip
+                                            class="box-item"
+                                            effect="dark"
+                                            content="Eliminar"
+                                            placement="left-start"
+                                        >
+                                            <button
+                                                class="btn btn-danger"
+                                                @click="
+                                                    eliminarMovimientoCaja(item)
+                                                "
+                                            >
+                                                <i
+                                                    class="fa fa-trash-alt"
+                                                ></i></button
+                                        ></el-tooltip>
+                                    </template>
                                 </template>
-                            </template>
-                        </MiTable>
+                            </MiTable>
+                        </div>
                     </div>
                 </div>
             </div>

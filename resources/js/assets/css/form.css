@@ -1,3 +1,8 @@
+@import "./variables.css";
+
+/* =========================================
+   FORMULARIOS GENERALES
+========================================= */
 #app form label {
     font-size: 0.78em;
     font-weight: 400;
@@ -21,6 +26,7 @@ form .v-input.v-input--error {
     border: dashed 1px var(--bgDarkGray);
     color: var(--bgDarkGray);
 }
+
 .btn-agregar:hover {
     border: dashed 1px var(--bgDarkPrincipal);
     color: var(--bgDarkPrincipal);
@@ -33,6 +39,7 @@ form .v-input.v-input--error {
 #app input.form-control {
     font-size: 0.84em;
 }
+
 #app select.form-control,
 #app select.form-select {
     font-size: 1.1em;
@@ -42,12 +49,13 @@ form .v-input.v-input--error {
 #app form input[type="date"].form-control {
     font-size: 0.84em;
 }
+
 button.quitar {
     position: absolute;
     right: 0;
     top: -5px;
     background-color: var(--danger);
-    color: white;
+    color: var(--bgWhite);
     border: none;
     border-radius: 12px;
     font-size: 1em;
@@ -59,41 +67,40 @@ button.quitar {
     cursor: pointer;
 }
 
-/* Contenedor relativo para que el label se posicione dentro */
+/* =========================================
+   FORM FLOATING
+========================================= */
 .form-floating {
     position: relative;
 }
 
-/* Input básico */
 .form-floating input {
     width: 100%;
-    padding: 1rem 0.5rem 0.5rem 0.5rem; /* espacio superior para el label */
-    border: 1px solid #ccc;
+    padding: 1rem 0.5rem 0.5rem 0.5rem;
+    border: 1px solid var(--colorInputBorder);
     border-radius: 4px;
-    background: none;
+    background: var(--bgInput);
     font-size: 1rem;
 }
 
-/* Label posicionado sobre el input */
 .form-floating label {
     position: absolute;
-    top: 0.5rem; /* posición inicial dentro del input */
+    top: 0.5rem;
     left: 0.1rem;
-    color: #999;
+    color: var(--colorInputPlaceholder);
     font-size: 1rem;
-    pointer-events: none; /* para que el click pase al input */
+    pointer-events: none;
     transition: all 0.2s ease-out;
 }
 
-/* Cuando el input está enfocado o tiene texto */
 .form-floating input:focus + label,
 .form-floating input:not(:placeholder-shown) + label {
-    top: -0.5rem; /* sube el label */
+    top: -0.5rem;
     left: 0rem;
-    font-size: 0.75rem; /* se hace más pequeño */
-    color: #333;
-    background-color: white;
-    padding: 0 0.25rem; /* para que no se superponga con el borde */
+    font-size: 0.75rem;
+    color: var(--colorInput);
+    background-color: var(--bgInputFocus);
+    padding: 0 0.25rem;
 }
 
 .form-floating.success label {
@@ -105,11 +112,13 @@ button.quitar {
     background-color: inherit;
 }
 
-/* Ocultar placeholder */
 .form-floating input::placeholder {
     color: transparent;
 }
 
+/* =========================================
+   SELECT
+========================================= */
 .el-select.el-select--large .el-select__wrapper {
     min-height: 38px;
 }
@@ -122,6 +131,9 @@ button.quitar {
     border-radius: 5px 0px 0px 5px;
 }
 
+/* =========================================
+   CLIENTES
+========================================= */
 .cliente_listado {
     cursor: pointer;
 }
@@ -131,15 +143,18 @@ button.quitar {
     background-color: var(--bg4);
 }
 
-/* ARCHIVOS INSCRIPCIÓN /REQUISITOS */
+/* =========================================
+   ARCHIVOS INSCRIPCIÓN / REQUISITOS
+========================================= */
 .contenedorFile {
     margin-top: 10px;
     width: 100%;
     border: solid 1px;
     border-radius: 5px;
     cursor: pointer;
-    background-color: white;
+    background-color: var(--bgWhite);
 }
+
 .contenedorFile.cargado {
     border-color: var(--bgSuccess);
 }
@@ -202,6 +217,9 @@ button.quitar {
     display: none;
 }
 
+/* =========================================
+   CLIENTES CERTIFICADOS
+========================================= */
 .checkboxTable {
     cursor: pointer;
     height: 23px;
@@ -212,6 +230,7 @@ button.quitar {
     height: 38px;
     font-size: 0.77em !important;
 }
+
 .fila_cliente_cetificado:nth-child(1) {
     border-top: solid 1px var(--bgGrayLight);
 }
@@ -238,11 +257,15 @@ button.quitar {
 .fila_cliente_cetificado > div:nth-child(2) .input-group-text {
     border-radius: 0;
 }
+
 .fila_cliente_cetificado > div:nth-child(2) .input-group-text {
     background-color: transparent;
     border-left: none;
 }
 
+/* =========================================
+   CLIENTE PAGO
+========================================= */
 .cliente-pago {
     width: 100%;
 }
@@ -258,18 +281,17 @@ button.quitar {
     font-weight: bold;
 }
 
+/* CHECKBOX PERSONALIZADO */
 input.checkboxTable {
     appearance: none;
     width: 20px;
     height: 20px;
-    border: 2px solid #999;
+    border: 2px solid var(--colorCheckboxBorder);
     border-radius: 4px;
     position: relative;
     cursor: pointer;
 }
 
-/* Cuando está marcado */
-/* Dibujar el check */
 input.checkboxTable:checked::after {
     content: "";
     position: absolute;
@@ -291,7 +313,7 @@ input.checkboxTable:checked:disabled {
     background-color: var(--bgSuccess2);
 }
 
-/* saldo - cancelado - total */
+/* SALDO - CANCELADO - TOTAL */
 .cliente-pago .saldo {
     background-color: var(--bgDanger3);
 }
@@ -304,6 +326,9 @@ input.checkboxTable:checked:disabled {
     background-color: var(--bgSuccess2);
 }
 
+/* =========================================
+   INPUTS GENERALES
+========================================= */
 .form-select,
 .form-control {
     transition:
@@ -313,7 +338,7 @@ input.checkboxTable:checked:disabled {
 
 .form-select:focus,
 .form-control:focus {
-    border-color: #86b7fe;
+    border-color: var(--colorInputFocus);
     box-shadow: none;
 }
 
@@ -323,13 +348,15 @@ input.checkboxTable:checked:disabled {
     }
 }
 
-/* PRODUCTOS LISTADO */
-
+/* =========================================
+   PRODUCTOS LISTADO
+========================================= */
 .imagen_producto {
     width: 100%;
     max-height: 170px;
     overflow: hidden;
 }
+
 .imagen_producto img {
     width: 100%;
     height: 100%;
@@ -338,6 +365,7 @@ input.checkboxTable:checked:disabled {
     vertical-align: middle;
     transition: all 0.3s;
 }
+
 .imagen_producto img:hover {
     transform: scale(1.1);
 }
@@ -362,11 +390,14 @@ input.checkboxTable:checked:disabled {
     transform: translateY(-1px);
 }
 
-/* COMPRA */
+/* =========================================
+   COMPRA
+========================================= */
 .contenedor_compra {
     width: 100%;
     height: 100%;
 }
+
 .contenedor_productos {
     width: 100%;
     max-width: 100%;
@@ -381,6 +412,239 @@ input.checkboxTable:checked:disabled {
     padding: 10px;
     max-width: 100%;
     overflow: hidden;
-    background-color: white;
+    background-color: var(--bgWhite);
     border-bottom: solid 1px var(--bgGray);
+}
+
+/* =========================================
+   KARDEX - DISEÑO CLEAN
+========================================= */
+.kardex-page {
+    color: var(--textPrimary);
+    font-size: 13px;
+}
+
+.section-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--bgSlate100);
+    color: var(--colorDashboardGray);
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--textLabel);
+    margin-bottom: 6px;
+}
+
+.form-control,
+.input-group-text {
+    font-size: 12px;
+    border-color: var(--borderColor);
+    min-height: 34px;
+}
+
+.form-control:focus {
+    border-color: var(--colorInputFocusSoft);
+    box-shadow: 0 0 0 2px var(--colorInputFocusShadow);
+}
+
+.clean-select {
+    font-size: 12px;
+}
+
+/* TARJETAS RESUMEN */
+.summary-card {
+    height: 100%;
+    min-height: 105px;
+    background: var(--bgWhite);
+    border: 1px solid var(--borderColorLight);
+    border-radius: 9px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    transition: box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+    box-shadow: 0 4px 12px var(--shadowCard);
+}
+
+.summary-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+.icon-blue {
+    background: var(--bgDashboardBlue);
+    color: var(--colorDashboardBlue);
+}
+
+.icon-green {
+    background: var(--bgDashboardGreen);
+    color: var(--colorDashboardGreen);
+}
+
+.icon-red {
+    background: var(--bgDashboardRed);
+    color: var(--colorDashboardRed);
+}
+
+.icon-purple {
+    background: var(--bgDashboardPurple);
+    color: var(--colorDashboardPurple);
+}
+
+.summary-content {
+    min-width: 0;
+}
+
+.summary-content span {
+    color: var(--textSecondary);
+    display: block;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.summary-content h5 {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--textDark);
+    margin: 0;
+}
+
+.summary-content small {
+    display: block;
+    font-size: 10px;
+    color: var(--textMuted);
+    margin-top: 4px;
+}
+
+/* TABLA CLEAN */
+.clean-table {
+    font-size: 12px;
+    color: var(--textPrimary);
+}
+
+.clean-table thead th {
+    background: var(--bgTableHeader);
+    color: var(--textSecondary);
+    font-weight: 600;
+    font-size: 11px;
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--borderColorLight);
+    border-top: 1px solid var(--borderColorLight);
+    white-space: nowrap;
+}
+
+.clean-table tbody td {
+    padding: 10px;
+    border-color: var(--borderColorTable);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.clean-table tbody tr:hover {
+    background: var(--bgTableHover);
+}
+
+/* ETIQUETAS */
+.module-label {
+    display: inline-block;
+    background: var(--bgGray100);
+    color: var(--textLabel);
+    border: 1px solid var(--borderColorLight);
+    border-radius: 5px;
+    padding: 4px 7px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* AVATAR */
+.user-avatar {
+    height: 26px;
+    width: 26px;
+    min-width: 26px;
+    border-radius: 50%;
+    background: var(--bgGray100);
+    color: var(--textSecondary);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 10px;
+}
+
+/* DOCUMENTOS */
+.document-cell {
+    white-space: normal !important;
+    min-width: 180px;
+    max-width: 260px;
+}
+
+/* ESTADO VACÍO */
+.empty-state {
+    text-align: center;
+    padding: 45px 15px !important;
+    color: var(--textMuted);
+}
+
+.empty-state i {
+    font-size: 30px;
+    color: var(--bgSlate300);
+}
+
+/* LOADING */
+.loading-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    color: var(--textLabel);
+    background: var(--bgSlate50);
+    font-size: 12px;
+    border-top: 1px solid var(--borderColorLight);
+}
+
+/* PAGINACIÓN */
+.pagination .page-link {
+    color: var(--textLabel);
+    border-color: var(--borderColorLight);
+    font-size: 12px;
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--colorDashboardBlue);
+    border-color: var(--colorDashboardBlue);
+    color: var(--bgWhite);
+}
+
+.pagination .page-link:focus {
+    box-shadow: none;
+}
+
+/* RESPONSIVE */
+@media (max-width: 767px) {
+    .summary-card {
+        min-height: 90px;
+        padding: 10px;
+    }
+
+    .summary-content h5 {
+        font-size: 16px;
+    }
 }

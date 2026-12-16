@@ -325,7 +325,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     // KARDEX PRODUCTOS
     Route::get("kardex_productos/paginado", [KardexProductoController::class, 'paginado'])->name("kardex_productos.paginado");
     Route::get("kardex_productos/listado", [KardexProductoController::class, 'listado'])->name("kardex_productos.listado");
-    Route::get("kardex_productos/pdf", [KardexProductoController::class, 'pdf'])->name("kardex_productos.pdf");
+    Route::get("kardex_productos/reporte", [KardexProductoController::class, 'reporte'])->name("kardex_productos.reporte");
     Route::resource("kardex_productos", KardexProductoController::class)->only(
         ["index", "create", "store", "edit", "show", "update", "destroy"]
     );

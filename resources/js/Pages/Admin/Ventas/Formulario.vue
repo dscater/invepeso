@@ -8,6 +8,8 @@ import FormularioCliente from "../Clientes/FormularioCliente.vue";
 import { useClientes } from "@/composables/clientes/useClientes";
 import MiPaginacion from "@/Components/MiPaginacion.vue";
 import ListaPorCliente from "../ClienteProductos/ListaPorCliente.vue";
+import InputMonto from "@/Components/InputMonto.vue";
+import { useFormater } from "@/composables/useFormater.js";
 
 const props = defineProps({
     form: {
@@ -34,7 +36,7 @@ const props = defineProps({
         default: () => [],
     },
 });
-
+const { getFormatoMoneda } = useFormater();
 const enviando = ref(false);
 const form = props.form;
 
@@ -585,59 +587,97 @@ onMounted(() => {
 </script>
 
 <template>
-    <form @submit.prevent="enviarFormulario()">
+    <form @submit.prevent="enviarFormulario">
         <FormularioCliente
             v-if="muestra_form_cliente"
             :form="formCliente"
             :muestra_formulario="muestra_form_cliente"
             @envio-formulario="actualizarClientes"
             @cerrar-formulario="cerrarFormCliente"
-        ></FormularioCliente>
-        <div class="row">
-            <div class="col-md-7">
-                <div class="card">
-                    <div class="card-header shadow-bottom">
-                        <div class="row">
-                            <div class="col-12 mt-2">
-                                <div class="input-group">
-                                    <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
-                                    </span>
-                                    <div class="form-control border-0 p-0">
-                                        <el-select
-                                            v-model="almacen_id"
-                                            class="el-select-input-group-right"
-                                            no-data-text="Sin datos"
-                                            no-match-text="Sin resultados"
-                                            placeholder="Seleccionar Almacén"
-                                            filterable
-                                            @change="detectarCambioSelect"
-                                        >
-                                            <el-option
-                                                v-for="item in almacens"
-                                                :key="item.id"
-                                                :value="item.id"
-                                                :label="`${item.nombre} - ${item.sucursal.nombre}`"
-                                            ></el-option>
-                                        </el-select>
-                                    </div>
-                                </div>
-                                <ul
-                                    v-if="form.errors?.almacen_id"
-                                    class="d-block text-danger list-unstyled"
-                                >
-                                    <li class="parsley-required">
-                                        {{ form.errors?.almacen_id }}
-                                    </li>
-                                </ul>
+        />
+
+        <div class="row g-3">
+            <!-- ================================================= -->
+            <!-- CATÁLOGO DE PRODUCTOS                              -->
+            <!-- ================================================= -->
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0">
+                    <!-- CABECERA -->
+                    <div class="card-header bg-white py-3">
+                        <div
+                            class="d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <h5 class="mb-1 fw-bold">
+                                    <i
+                                        class="fa fa-boxes text-success me-2"
+                                    ></i>
+                                    Catálogo de productos
+                                </h5>
+                                <small class="text-muted">
+                                    Selecciona los productos que deseas agregar
+                                    a la venta.
+                                </small>
                             </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-light btn-sm border"
+                                @click="cargarProductos"
+                                :disabled="loadingLista"
+                            >
+                                <i
+                                    class="fa fa-sync-alt me-1"
+                                    :class="{ 'fa-spin': loadingLista }"
+                                ></i>
+                                Actualizar
+                            </button>
                         </div>
-                        <div class="row">
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
+                    </div>
+
+                    <!-- FILTROS -->
+                    <div class="card-body border-bottom">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">
+                                    <i
+                                        class="fa fa-warehouse text-muted me-1"
+                                    ></i>
+                                    Almacén de salida
+                                </label>
+
+                                <el-select
+                                    v-model="almacen_id"
+                                    class="w-100"
+                                    placeholder="Seleccionar almacén"
+                                    filterable
+                                    no-data-text="Sin datos"
+                                    no-match-text="Sin resultados"
+                                    @change="detectarCambioSelect"
+                                >
+                                    <el-option
+                                        v-for="item in almacens"
+                                        :key="item.id"
+                                        :value="item.id"
+                                        :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                    />
+                                </el-select>
+
+                                <small
+                                    v-if="form.errors?.almacen_id"
+                                    class="text-danger d-block mt-1"
+                                >
+                                    {{ form.errors.almacen_id }}
+                                </small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">
+                                    Categoría
+                                </label>
                                 <el-select
                                     v-model="categoria_id"
-                                    no-data-text="Sin Datos"
-                                    no-match-text="Sin Resultados"
+                                    class="w-100"
                                     filterable
                                     @change="detectarCambioSelect"
                                 >
@@ -650,14 +690,17 @@ onMounted(() => {
                                         :key="item.id"
                                         :value="item.id"
                                         :label="item.nombre"
-                                    ></el-option>
+                                    />
                                 </el-select>
                             </div>
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">
+                                    Marca
+                                </label>
                                 <el-select
                                     v-model="marca_id"
-                                    no-data-text="Sin Datos"
-                                    no-match-text="Sin Resultados"
+                                    class="w-100"
                                     filterable
                                     @change="detectarCambioSelect"
                                 >
@@ -670,470 +713,551 @@ onMounted(() => {
                                         :key="item.id"
                                         :value="item.id"
                                         :label="item.nombre"
-                                    ></el-option>
+                                    />
                                 </el-select>
                             </div>
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">
+                                    Buscar producto
+                                </label>
                                 <el-input
-                                    type="text"
-                                    placeholder="Código o Nombre del Producto"
                                     v-model="nombreProducto"
+                                    placeholder="Código o nombre"
+                                    clearable
                                     @keyup="filtrarNombres"
                                     @clear="cargarProductos"
-                                    clearable
-                                ></el-input>
+                                >
+                                    <template #prefix>
+                                        <i class="fa fa-search text-muted"></i>
+                                    </template>
+                                </el-input>
                             </div>
                         </div>
                     </div>
-                    <div class="card-header">
-                        <div class="col-12">
-                            <h4 class="card-title text-center w-100">
-                                <a
-                                    href="#"
-                                    @click.prevent="cargarProductos"
-                                    class="float-end text-xs"
-                                    ><i class="fa fa-sync"></i> Actualizar</a
-                                >
-                                <i class="fa fa-truck-loading"></i> Agregar
-                                Productos
-                            </h4>
-                        </div>
-                    </div>
+
+                    <!-- LISTADO DE PRODUCTOS -->
                     <div
                         class="card-body bgGrayLight"
-                        style="max-height: 63vh; overflow: auto"
+                        style="max-height: 65vh; overflow-y: auto"
                     >
-                        <div class="row" v-if="almacen_id">
-                            <div class="col-12">
-                                <div class="vacio_info" v-if="loadingLista">
-                                    <i
-                                        class="fa fa-spin fa-spinner fs-1 text-primary"
-                                    ></i>
-                                </div>
-                                <div class="row" v-if="!loadingLista">
-                                    <div
-                                        class="col-md-6 col-sm-12 producto-item-listado"
-                                        v-for="item in listProductoAlmacens"
-                                        :key="item.id"
-                                    >
-                                        <div class="card mt-2">
-                                            <div class="card-body py-2">
-                                                <div class="row">
-                                                    <div class="col-12 pb-1">
-                                                        <span
-                                                            class="float-end text-sm"
-                                                        >
-                                                            Stock:
-                                                            <span
-                                                                class="badge fw-bold text-xs"
-                                                                :class="{
-                                                                    'bg-danger':
-                                                                        item.stock_total <
-                                                                        item.stock_min,
-                                                                    'bg-warning':
-                                                                        item.stock_total ==
-                                                                        item.stock_min,
-                                                                    'bg-success':
-                                                                        item.stock_total >
-                                                                        item.stock_min,
-                                                                }"
-                                                            >
-                                                                {{
-                                                                    item.stock_total
-                                                                }}
-                                                            </span>
-                                                        </span>
-                                                        <span
-                                                            class="fw-bold h6"
-                                                        >
-                                                            {{ item.nombre }}
-                                                        </span>
-                                                        <span
-                                                            class="text-muted text-xs d-block"
-                                                            >{{
-                                                                item.codigo
-                                                            }}</span
-                                                        >
-                                                    </div>
-                                                    <div
-                                                        class="col-12 border-top"
+                        <!-- SIN ALMACÉN -->
+                        <div
+                            v-if="!almacen_id"
+                            class="text-center text-muted py-5"
+                        >
+                            <i class="fa fa-warehouse fs-1 mb-3"></i>
+                            <h6>Selecciona un almacén</h6>
+                            <small>
+                                Primero debes seleccionar el almacén de salida.
+                            </small>
+                        </div>
+
+                        <!-- CARGANDO -->
+                        <div v-else-if="loadingLista" class="text-center py-5">
+                            <i
+                                class="fa fa-spinner fa-spin fs-1 text-primary"
+                            ></i>
+                            <div class="text-muted mt-2">
+                                Cargando productos...
+                            </div>
+                        </div>
+
+                        <!-- SIN RESULTADOS -->
+                        <div
+                            v-else-if="listProductoAlmacens.length === 0"
+                            class="text-center text-muted py-5"
+                        >
+                            <i class="fa fa-box-open fs-1 mb-3"></i>
+                            <h6>No se encontraron productos</h6>
+                            <small>
+                                Intenta cambiar los filtros de búsqueda.
+                            </small>
+                        </div>
+
+                        <!-- PRODUCTOS -->
+                        <div v-else class="row g-2">
+                            <div
+                                class="col-xl-6 col-md-6 col-12"
+                                v-for="item in listProductoAlmacens"
+                                :key="item.id"
+                            >
+                                <div class="card h-100 shadow-none border">
+                                    <div class="card-body p-3">
+                                        <!-- NOMBRE Y STOCK -->
+                                        <div
+                                            class="d-flex justify-content-between gap-2"
+                                        >
+                                            <div class="flex-grow-1">
+                                                <h6 class="fw-bold mb-1">
+                                                    {{ item.nombre }}
+                                                </h6>
+                                                <small class="text-muted">
+                                                    {{ item.codigo }}
+                                                </small>
+                                            </div>
+
+                                            <span
+                                                class="badge align-self-start"
+                                                :class="{
+                                                    'bg-danger':
+                                                        item.stock_total <
+                                                        item.stock_min,
+                                                    'bg-warning text-dark':
+                                                        item.stock_total ==
+                                                        item.stock_min,
+                                                    'bg-success':
+                                                        item.stock_total >
+                                                        item.stock_min,
+                                                }"
+                                            >
+                                                Stock: {{ item.stock_total }}
+                                            </span>
+                                        </div>
+
+                                        <hr class="my-2" />
+
+                                        <!-- CATEGORÍA Y MARCA -->
+                                        <div class="row text-center mb-2">
+                                            <div class="col-6 border-end">
+                                                <small
+                                                    class="text-muted d-block"
+                                                >
+                                                    <i
+                                                        class="fa fa-tag me-1"
+                                                    ></i>
+                                                    Categoría
+                                                </small>
+                                                <span class="small fw-semibold">
+                                                    {{ item.categoria?.nombre }}
+                                                </span>
+                                            </div>
+
+                                            <div class="col-6">
+                                                <small
+                                                    class="text-muted d-block"
+                                                >
+                                                    <i
+                                                        class="fa fa-copyright me-1"
+                                                    ></i>
+                                                    Marca
+                                                </small>
+                                                <span class="small fw-semibold">
+                                                    {{ item.marca?.nombre }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <hr class="my-2" />
+
+                                        <!-- CANTIDAD Y PRECIO -->
+                                        <div class="row g-2">
+                                            <div class="col-4">
+                                                <label
+                                                    class="form-label small fw-semibold mb-1"
+                                                >
+                                                    Cantidad
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    class="form-control form-control-sm text-center"
+                                                    v-model="item.cantidad"
+                                                    min="1"
+                                                />
+                                            </div>
+
+                                            <div class="col-8">
+                                                <label
+                                                    class="form-label small fw-semibold mb-1"
+                                                >
+                                                    Precio unitario
+                                                </label>
+
+                                                <div
+                                                    class="input-group input-group-sm"
+                                                >
+                                                    <span
+                                                        class="input-group-text"
                                                     >
-                                                        <div class="row">
-                                                            <div
-                                                                class="col-6 py-1"
-                                                            >
-                                                                <div
-                                                                    class="text-center text-xxs text-muted"
-                                                                >
-                                                                    <div>
-                                                                        {{
-                                                                            item
-                                                                                .categoria
-                                                                                .nombre
-                                                                        }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div
-                                                                class="col-6 py-1"
-                                                            >
-                                                                <div
-                                                                    class="text-center text-xxs text-muted"
-                                                                >
-                                                                    <div>
-                                                                        {{
-                                                                            item
-                                                                                .marca
-                                                                                .nombre
-                                                                        }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        class="col-12 border-top"
+                                                        Bs.
+                                                    </span>
+
+                                                    <select
+                                                        class="form-select"
+                                                        v-model="
+                                                            item.precio_venta
+                                                        "
                                                     >
-                                                        <div class="row">
-                                                            <div
-                                                                class="col-lg-5"
-                                                            >
-                                                                <label
-                                                                    class="mb-0"
-                                                                    >Cant.</label
-                                                                >
-                                                                <input
-                                                                    type="number"
-                                                                    class="p-1 form-control text-center"
-                                                                    v-model="
-                                                                        item.cantidad
-                                                                    "
-                                                                    :min="1"
-                                                                />
-                                                            </div>
-                                                            <div
-                                                                class="col-lg-7 mt-1"
-                                                            >
-                                                                <label
-                                                                    class="mb-0"
-                                                                    >C/U
-                                                                    Bs.</label
-                                                                >
-                                                                <div
-                                                                    class="input-group"
-                                                                >
-                                                                    <span
-                                                                        class="input-group-text text-xs"
-                                                                    >
-                                                                        Bs.</span
-                                                                    >
-                                                                    <select
-                                                                        class="p-1 form-select fs-7"
-                                                                        v-model="
-                                                                            item.precio_venta
-                                                                        "
-                                                                    >
-                                                                        <option
-                                                                            v-if="
-                                                                                parseFloat(
-                                                                                    item.precio,
-                                                                                ) >
-                                                                                0
-                                                                            "
-                                                                            :key="
-                                                                                item.precio
-                                                                            "
-                                                                            :value="
-                                                                                item.precio
-                                                                            "
-                                                                            selected
-                                                                        >
-                                                                            {{
-                                                                                item.precio
-                                                                            }}
-                                                                        </option>
-                                                                        <option
-                                                                            v-if="
-                                                                                parseFloat(
-                                                                                    item.precio2,
-                                                                                ) >
-                                                                                0
-                                                                            "
-                                                                            :key="
-                                                                                item.precio2
-                                                                            "
-                                                                            :value="
-                                                                                item.precio2
-                                                                            "
-                                                                        >
-                                                                            {{
-                                                                                item.precio2
-                                                                            }}
-                                                                        </option>
-                                                                        <option
-                                                                            v-if="
-                                                                                parseFloat(
-                                                                                    item.precio3,
-                                                                                ) >
-                                                                                0
-                                                                            "
-                                                                            :key="
-                                                                                item.precio3
-                                                                            "
-                                                                            :value="
-                                                                                item.precio3
-                                                                            "
-                                                                        >
-                                                                            {{
-                                                                                item.precio3
-                                                                            }}
-                                                                        </option>
-                                                                        <option
-                                                                            v-if="
-                                                                                parseFloat(
-                                                                                    item.precio4,
-                                                                                ) >
-                                                                                0
-                                                                            "
-                                                                            :key="
-                                                                                item.precio4
-                                                                            "
-                                                                            :value="
-                                                                                item.precio4
-                                                                            "
-                                                                        >
-                                                                            {{
-                                                                                item.precio4
-                                                                            }}
-                                                                        </option>
-                                                                    </select>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-12 mt-2">
-                                                        <button
-                                                            type="button"
-                                                            class="btn btn-primary btn-sm fs-8 w-100"
-                                                            title="Agregar"
-                                                            @click.prevent="
-                                                                agregarProductoVenta(
-                                                                    item,
-                                                                )
+                                                        <option
+                                                            v-if="
+                                                                parseFloat(
+                                                                    item.precio,
+                                                                ) > 0
+                                                            "
+                                                            :value="item.precio"
+                                                        >
+                                                            {{ item.precio }}
+                                                        </option>
+
+                                                        <option
+                                                            v-if="
+                                                                parseFloat(
+                                                                    item.precio2,
+                                                                ) > 0
+                                                            "
+                                                            :value="
+                                                                item.precio2
                                                             "
                                                         >
-                                                            <i
-                                                                class="fa fa-plus"
-                                                            ></i>
-                                                            Agregar
-                                                        </button>
-                                                    </div>
+                                                            {{ item.precio2 }}
+                                                        </option>
+
+                                                        <option
+                                                            v-if="
+                                                                parseFloat(
+                                                                    item.precio3,
+                                                                ) > 0
+                                                            "
+                                                            :value="
+                                                                item.precio3
+                                                            "
+                                                        >
+                                                            {{ item.precio3 }}
+                                                        </option>
+
+                                                        <option
+                                                            v-if="
+                                                                parseFloat(
+                                                                    item.precio4,
+                                                                ) > 0
+                                                            "
+                                                            :value="
+                                                                item.precio4
+                                                            "
+                                                        >
+                                                            {{ item.precio4 }}
+                                                        </option>
+                                                    </select>
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <!-- AGREGAR -->
+                                        <button
+                                            type="button"
+                                            class="btn btn-primary btn-sm w-100 mt-3"
+                                            :disabled="
+                                                Number(item.stock_total) <= 0
+                                            "
+                                            @click.prevent="
+                                                agregarProductoVenta(item)
+                                            "
+                                        >
+                                            <i class="fa fa-plus me-1"></i>
+                                            Agregar producto
+                                        </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="vacio_info text-muted py-5" v-else>
-                            <i class="fa fa-warehouse fs-1"></i>
-                            <div>Selecciona una almacén</div>
-                        </div>
                     </div>
-                    <div class="card-footer" v-if="almacen_id">
-                        <div class="col-12">
-                            Total registros: {{ total_registros }}
+
+                    <!-- PAGINACIÓN -->
+                    <div class="card-footer bg-white" v-if="almacen_id">
+                        <div
+                            class="d-flex justify-content-between align-items-center flex-wrap gap-2"
+                        >
+                            <small class="text-muted">
+                                Total registros: {{ total_registros }}
+                            </small>
+
                             <MiPaginacion
-                                :pagination-class="'float-end mb-0'"
+                                :pagination-class="'mb-0'"
                                 :total-data="total_registros"
                                 :current-page="currentPage"
                                 :per-page="perPage"
                                 @updatePage="cambioDePagina"
-                            ></MiPaginacion>
+                            />
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-5">
-                <div class="card">
-                    <div class="card-header bg-success text-white">
-                        <div class="row">
-                            <div class="col-12">
-                                <h4 class="card-title text-white pt-1">
-                                    <i class="fa fa-clipboard-check"></i> Datos
-                                    de la Venta
-                                    <span v-if="form.id != 0" class="fw-bold"
-                                        >- Cód.: {{ form.codigo_venta }}</span
-                                    >
-                                </h4>
-                                <div
-                                    class="float-end badge bgActivo rounded-circle fs-6"
-                                >
-                                    {{ form.venta_detalles.length }}
-                                </div>
+
+            <!-- ================================================= -->
+            <!-- DATOS DE LA VENTA                                  -->
+            <!-- ================================================= -->
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0">
+                    <!-- CABECERA -->
+                    <div class="card-header bg-success text-white py-3">
+                        <div
+                            class="d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <h5 class="mb-1 text-white fw-bold">
+                                    <i
+                                        class="fa fa-file-invoice-dollar me-2"
+                                    ></i>
+                                    {{
+                                        form.id == 0
+                                            ? "Nueva venta"
+                                            : "Editar venta"
+                                    }}
+                                </h5>
+
+                                <small class="text-white">
+                                    {{
+                                        form.id == 0
+                                            ? "Registro de una nueva operación"
+                                            : `Código: ${form.codigo_venta}`
+                                    }}
+                                </small>
                             </div>
+
+                            <span class="badge bg-white text-success fs-6">
+                                <i class="fa fa-shopping-basket me-1"></i>
+                                {{ form.venta_detalles.length }}
+                            </span>
                         </div>
-                        <div class="row">
+                    </div>
+
+                    <div
+                        class="card-body"
+                        style="max-height: 70vh; overflow-y: auto"
+                    >
+                        <!-- ===================================== -->
+                        <!-- INFORMACIÓN GENERAL                   -->
+                        <!-- ===================================== -->
+                        <div
+                            class="d-flex align-items-center border-bottom pb-2 mb-3"
+                        >
+                            <i class="fa fa-info-circle text-success me-2"></i>
+                            <h6 class="mb-0 fw-bold">Información general</h6>
+                        </div>
+
+                        <div class="row g-2 mb-3">
                             <div class="col-12">
-                                <label class="">Código de Venta </label>
+                                <label class="form-label small fw-semibold">
+                                    Código de venta
+                                    <span class="text-muted fw-normal">
+                                        (Opcional)
+                                    </span>
+                                </label>
                                 <input
                                     type="text"
-                                    class="form-control"
-                                    placeholder="Código de Venta (Opcional Automático)"
+                                    class="form-control form-control-sm"
+                                    placeholder="Generación automática"
                                     v-model="form.codigo_venta"
                                 />
                             </div>
-                            <div class="col-12">
-                                <div class="row">
-                                    <div class="col-6">
-                                        <label class="required">Fecha</label>
-                                        <input
-                                            type="date"
-                                            class="form-control"
-                                            v-model="form.fecha"
-                                        />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="required">Hora</label>
-                                        <input
-                                            type="time"
-                                            class="form-control"
-                                            v-model="form.hora"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12 mt-2">
-                                <label class="required">Cliente</label>
-                                <div class="input-group">
-                                    <div class="form-control border-0 p-0">
-                                        <el-select
-                                            v-model="form.cliente_id"
-                                            class="el-select-input-group-left"
-                                            no-data-text="Sin datos"
-                                            no-match-text="Sin resultados"
-                                            loading-text="Buscando..."
-                                            placeholder="Escribe el nombre o documento del cliente"
-                                            size="large"
-                                            filterable
-                                            remote
-                                            clearable
-                                            :remote-method="buscarClientes"
-                                            :loading="cargandoClientes"
-                                            :reserve-keyword="true"
-                                            @change="buscarClienteProductos()"
-                                        >
-                                            <el-option
-                                                v-for="item in listClientes"
-                                                :key="item.id"
-                                                :value="item.id"
-                                                :label="`${item.nombre} - ${item.tipo_documento?.nombre ?? ''}: ${item.nro_documento}`"
-                                            />
-                                        </el-select>
-                                    </div>
-                                    <span class="input-button">
-                                        <button
-                                            type="button"
-                                            class="btn btn-primary rounded-0 h-100"
-                                            title="Nuevo Cliente"
-                                            @click.prevent="nuevoCliente"
-                                        >
-                                            <i class="fa fa-plus"></i>
-                                        </button>
-                                    </span>
-                                </div>
-                                <ul
-                                    v-if="form.errors?.cliente_id"
-                                    class="d-block text-danger list-unstyled"
+
+                            <div class="col-6">
+                                <label
+                                    class="form-label small fw-semibold required"
                                 >
-                                    <li class="parsley-required">
-                                        {{ form.errors?.cliente_id }}
-                                    </li>
-                                </ul>
+                                    Fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    class="form-control form-control-sm"
+                                    v-model="form.fecha"
+                                />
                             </div>
-                            <div class="col-12 mt-1">
-                                <div
-                                    class="input-group"
-                                    v-if="listClienteProductos.length > 0"
+
+                            <div class="col-6">
+                                <label
+                                    class="form-label small fw-semibold required"
                                 >
-                                    <ListaPorCliente
-                                        v-if="muestra_cliente_productos"
-                                        :muestra_formulario="
-                                            muestra_cliente_productos
-                                        "
-                                        :cliente_productos="
-                                            listClienteProductos
-                                        "
-                                        @cerrar-formulario="
-                                            muestra_cliente_productos = false
-                                        "
-                                    ></ListaPorCliente>
-                                    <div class="form-control p-0 border-0">
-                                        <button
-                                            type="button"
-                                            class="btn btn-info w-100"
-                                            title="Ver Productos"
-                                            @click.prevent="
-                                                muestra_cliente_productos = true
-                                            "
-                                        >
-                                            <i class="fa fa-boxes"></i>
-                                            {{ listClienteProductos.length }}
-                                            Productos Asignados
-                                        </button>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        class="btn btn-light bg-white border"
-                                        title="Asignar Precios"
-                                        @click.prevent="
-                                            reasignarPreciosPorClienteProductos
-                                        "
-                                    >
-                                        <i class="fa fa-sync"></i>
-                                    </button>
-                                </div>
-                                <div class="w-100" v-else>
-                                    <button
-                                        class="btn btn-light w-100"
-                                        disabled
-                                    >
-                                        <i class="fa fa-boxes"></i> Sin
-                                        Productos Asignados
-                                    </button>
-                                </div>
+                                    Hora
+                                </label>
+                                <input
+                                    type="time"
+                                    class="form-control form-control-sm"
+                                    v-model="form.hora"
+                                />
                             </div>
                         </div>
-                    </div>
-                    <div
-                        class="card-body p-0 bgGrayLight"
-                        style="max-height: 53vh; overflow: auto"
-                    >
+
+                        <!-- ===================================== -->
+                        <!-- CLIENTE                                -->
+                        <!-- ===================================== -->
                         <div
-                            class="content-listado-productos bgGrayLight"
-                            v-if="form.venta_detalles.length > 0"
+                            class="d-flex align-items-center border-bottom pb-2 mb-3"
+                        >
+                            <i class="fa fa-user text-success me-2"></i>
+                            <h6 class="mb-0 fw-bold">
+                                Información del cliente
+                            </h6>
+                        </div>
+
+                        <div class="input-group mb-2">
+                            <div class="flex-grow-1">
+                                <el-select
+                                    v-model="form.cliente_id"
+                                    class="w-100"
+                                    placeholder="Buscar cliente por nombre o documento"
+                                    filterable
+                                    remote
+                                    clearable
+                                    size="large"
+                                    :remote-method="buscarClientes"
+                                    :loading="cargandoClientes"
+                                    :reserve-keyword="true"
+                                    no-data-text="Sin datos"
+                                    no-match-text="Sin resultados"
+                                    loading-text="Buscando..."
+                                    @change="buscarClienteProductos"
+                                >
+                                    <el-option
+                                        v-for="item in listClientes"
+                                        :key="item.id"
+                                        :value="item.id"
+                                        :label="`${item.nombre} - ${item.tipo_documento?.nombre ?? ''}: ${item.nro_documento}`"
+                                    />
+                                </el-select>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-primary"
+                                title="Nuevo cliente"
+                                @click.prevent="nuevoCliente"
+                            >
+                                <i class="fa fa-plus"></i>
+                            </button>
+                        </div>
+
+                        <small
+                            v-if="form.errors?.cliente_id"
+                            class="text-danger d-block mb-2"
+                        >
+                            {{ form.errors.cliente_id }}
+                        </small>
+
+                        <!-- PRECIOS ESPECIALES -->
+                        <div
+                            v-if="listClienteProductos.length > 0"
+                            class="alert alert-info py-2 mb-3"
                         >
                             <div
-                                class="item-producto"
-                                v-for="(item, index) in form.venta_detalles"
+                                class="d-flex justify-content-between align-items-center"
                             >
-                                <h4 class="fw-bold fs-7">
-                                    {{ item.producto.nombre }}
+                                <div>
+                                    <div class="fw-bold">
+                                        <i class="fa fa-tags me-1"></i>
+                                        Precios especiales
+                                    </div>
+                                    <small>
+                                        {{ listClienteProductos.length }}
+                                        productos asignados
+                                    </small>
+                                </div>
 
-                                    <a
-                                        href="#"
-                                        class="float-end text-sm text-danger text-decoration-none"
-                                        @click.prevent="quitarFila(item, index)"
+                                <div class="d-flex gap-1">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-light border"
+                                        @click="
+                                            muestra_cliente_productos = true
+                                        "
+                                        title="Ver productos"
                                     >
-                                        <i class="fa fa-trash-alt"></i> Quitar
-                                    </a>
-                                </h4>
-                                <div class="container-fluid">
-                                    <div class="row">
-                                        <div class="col-md-4 text-center">
+                                        <i class="fa fa-eye"></i>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-info text-white"
+                                        @click="
+                                            reasignarPreciosPorClienteProductos
+                                        "
+                                        title="Aplicar precios"
+                                    >
+                                        <i class="fa fa-sync me-1"></i>
+                                        Aplicar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <ListaPorCliente
+                                v-if="muestra_cliente_productos"
+                                :muestra_formulario="muestra_cliente_productos"
+                                :cliente_productos="listClienteProductos"
+                                @cerrar-formulario="
+                                    muestra_cliente_productos = false
+                                "
+                            />
+                        </div>
+
+                        <!-- ===================================== -->
+                        <!-- DETALLE DE PRODUCTOS                  -->
+                        <!-- ===================================== -->
+                        <div
+                            class="d-flex align-items-center border-bottom pb-2 mb-3"
+                        >
+                            <i
+                                class="fa fa-shopping-cart text-success me-2"
+                            ></i>
+                            <h6 class="mb-0 fw-bold">Productos de la venta</h6>
+
+                            <span class="badge bgActivo ms-auto">
+                                {{ form.venta_detalles.length }} ítems
+                            </span>
+                        </div>
+
+                        <!-- SIN PRODUCTOS -->
+                        <div
+                            v-if="form.venta_detalles.length === 0"
+                            class="text-center text-muted border rounded p-4 mb-3"
+                        >
+                            <i class="fa fa-shopping-basket fs-2 mb-2"></i>
+                            <div class="fw-semibold">
+                                No hay productos agregados
+                            </div>
+                            <small>
+                                Selecciona productos del catálogo para comenzar.
+                            </small>
+                        </div>
+
+                        <!-- LISTADO -->
+                        <div v-else>
+                            <div
+                                class="card shadow-none border mb-2"
+                                v-for="(item, index) in form.venta_detalles"
+                                :key="item.id || item.producto_id"
+                            >
+                                <div class="card-body p-2">
+                                    <div
+                                        class="d-flex justify-content-between align-items-start mb-2"
+                                    >
+                                        <div>
+                                            <h6 class="fw-bold mb-0">
+                                                {{ item.producto.nombre }}
+                                            </h6>
+                                            <small class="text-muted">
+                                                {{ item.producto.codigo }}
+                                            </small>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Quitar producto"
+                                            @click="quitarFila(item, index)"
+                                        >
+                                            <i class="fa fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="row g-2">
+                                        <div class="col-4">
+                                            <label class="small text-muted">
+                                                Cantidad
+                                            </label>
                                             <input
                                                 type="number"
-                                                class="p-1 py-0 form-control text-xs text-center"
+                                                class="form-control form-control-sm text-center"
+                                                min="1"
                                                 v-model="item.cantidad"
                                                 @change="
                                                     detectarCambioFila(
@@ -1148,12 +1272,16 @@ onMounted(() => {
                                                     )
                                                 "
                                             />
-                                            <div class="text-xxs">Cant.</div>
                                         </div>
-                                        <div class="col-md-4 text-end">
-                                            <input
-                                                type="number"
-                                                class="p-1 py-0 form-control text-xs text-end"
+
+                                        <div class="col-4">
+                                            <label class="small text-muted">
+                                                Precio (Bs.)
+                                            </label>
+                                            <InputMonto
+                                                class="form-control form-control-sm text-end"
+                                                min="0"
+                                                step="0.01"
                                                 v-model="item.precio"
                                                 @change="
                                                     detectarCambioFila(
@@ -1168,175 +1296,204 @@ onMounted(() => {
                                                     )
                                                 "
                                             />
-                                            <div class="text-xxs">C/U Bs.</div>
                                         </div>
-                                        <div class="col-md-4 text-end">
+
+                                        <div class="col-4">
+                                            <label class="small text-muted">
+                                                Subtotal
+                                            </label>
                                             <div
-                                                class="p-1 py-0 fw-bold form-control text-xs text-sm text-end"
+                                                class="form-control form-control-sm bg-light text-success fw-bold text-end"
                                             >
-                                                {{ item.total_uni }}
-                                            </div>
-                                            <div class="text-xxs">
-                                                Subtotal Bs.
+                                                {{
+                                                    getFormatoMoneda(
+                                                        item.total_uni || 0,
+                                                    )
+                                                }}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="vacio_info text-muted py-5" v-else>
-                            <i class="fa fa-box-open fs-2"></i>
-                            <div>No hay productos</div>
+
+                        <!-- ===================================== -->
+                        <!-- TIPO DE VENTA                         -->
+                        <!-- ===================================== -->
+                        <div
+                            class="d-flex align-items-center border-bottom pb-2 mb-3 mt-3"
+                        >
+                            <i class="fa fa-handshake text-success me-2"></i>
+                            <h6 class="mb-0 fw-bold">Modalidad de venta</h6>
                         </div>
-                    </div>
-                    <div class="card-body bg6 py-0">
-                        <div class="row border-bottom py-2 mb-2">
-                            <div class="col-4 d-flex align-items-center">
-                                <label class="fw-bold fs-6"
-                                    >Tipo de Venta:</label
-                                >
-                            </div>
-                            <div class="col-8">
-                                <el-radio-group
-                                    v-model="form.tipo_venta"
-                                    @change="cambiarTipoVenta"
-                                    ><el-radio-button
-                                        v-for="item in tipo_ventas"
-                                        :key="item.value"
-                                        :value="item.value"
-                                    >
-                                        <i :class="item.icon"></i>
-                                        {{ item.label }}</el-radio-button
-                                    >
-                                </el-radio-group>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div
-                                class="col-12 py-1 fw-bolder text-success fs-5"
+
+                        <el-radio-group
+                            v-model="form.tipo_venta"
+                            @change="cambiarTipoVenta"
+                        >
+                            <el-radio-button
+                                v-for="item in tipo_ventas"
+                                :key="item.value"
+                                :value="item.value"
                             >
-                                Subtotal Bs.
-                                <div class="float-end">
-                                    {{ subTotalVenta.toFixed(2) }}
+                                <i :class="item.icon" class="me-1"></i>
+                                {{ item.label }}
+                            </el-radio-button>
+                        </el-radio-group>
+
+                        <!-- ===================================== -->
+                        <!-- RESUMEN ECONÓMICO                     -->
+                        <!-- ===================================== -->
+                        <div
+                            class="d-flex align-items-center border-bottom pb-2 mb-3 mt-3"
+                        >
+                            <i class="fa fa-calculator text-success me-2"></i>
+                            <h6 class="mb-0 fw-bold">Resumen de la venta</h6>
+                        </div>
+
+                        <div class="bg-light border rounded p-3">
+                            <div
+                                class="d-flex justify-content-between align-items-center mb-2"
+                            >
+                                <span class="text-muted"> Subtotal </span>
+                                <strong>
+                                    Bs. {{ getFormatoMoneda(subTotalVenta) }}
+                                </strong>
+                            </div>
+
+                            <div
+                                class="d-flex justify-content-between align-items-center gap-2 mb-2"
+                            >
+                                <label class="mb-0"> Descuento (Bs.) </label>
+
+                                <InputMonto
+                                    class="form-control form-control-sm text-end"
+                                    style="max-width: 120px"
+                                    v-model="form.descuento"
+                                    min="0"
+                                    step="0.01"
+                                    @keyup="aplicarDescuentosTotal"
+                                />
+                            </div>
+
+                            <hr class="my-2" />
+
+                            <div class="bgActivo2 rounded p-3">
+                                <div
+                                    class="d-flex justify-content-between align-items-center"
+                                >
+                                    <span class="fw-bold text-success">
+                                        TOTAL A PAGAR
+                                    </span>
+
+                                    <strong class="fs-4 text-success">
+                                        Bs. {{ getFormatoMoneda(totalVenta) }}
+                                    </strong>
                                 </div>
                             </div>
-                            <div class="col-12 py-1">
-                                <div class="row fw-bolder text-dark fs-5">
-                                    <div class="col-6 h-100">Descuento Bs.</div>
-                                    <div class="col-6">
-                                        <input
-                                            type="number"
-                                            class="form-control text-end fs-6"
-                                            v-model="form.descuento"
-                                            @keyup="aplicarDescuentosTotal"
-                                        />
-                                    </div>
+                        </div>
+
+                        <!-- ===================================== -->
+                        <!-- PAGOS                                 -->
+                        <!-- ===================================== -->
+                        <div
+                            class="d-flex align-items-center border-bottom pb-2 mb-3 mt-3"
+                        >
+                            <i class="fa fa-wallet text-success me-2"></i>
+                            <h6 class="mb-0 fw-bold">Registro de pagos</h6>
+                        </div>
+
+                        <div class="border rounded p-3">
+                            <!-- EFECTIVO -->
+                            <div class="row align-items-center mb-3">
+                                <div class="col-5">
+                                    <span class="fw-semibold">
+                                        <i
+                                            class="fa fa-money-bill-wave text-success me-1"
+                                        ></i>
+                                        Efectivo
+                                    </span>
                                 </div>
-                                <div
-                                    class="row border-top pt-2 mt-2 pb-2 bgActivo2"
-                                >
-                                    <div
-                                        class="col-12 fw-bolder text-success fs-5"
-                                    >
-                                        Total Bs.
-                                        <div class="float-end">
-                                            {{ totalVenta.toFixed(2) }}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row fw-bolder fs-5 bgPrimary2 pt-2">
-                                    <div
-                                        class="d-flex align-items-center gap-1 col-6 h-100"
-                                        title="Efectivo"
-                                    >
-                                        Cancelado Bs.
-                                        <i class="fa fa-money-bill"></i>
-                                    </div>
-                                    <div
-                                        class="d-flex align-items-center gap-1 col-6"
-                                    >
-                                        <input
+
+                                <div class="col-7">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">
+                                            Bs.
+                                        </span>
+                                        <InputMonto
                                             type="number"
-                                            class="form-control text-end fs-6"
+                                            class="form-control text-end"
+                                            min="0"
+                                            step="0.01"
                                             v-model="form.cancelado_efectivo"
                                         />
                                     </div>
                                 </div>
-                                <div class="row fw-bolder fs-5 bgPrimary2 pb-2">
-                                    <div
-                                        class="d-flex align-items-center gap-1 col-6 h-100"
-                                        title="QR"
-                                    >
-                                        Cancelado Bs.
-                                        <i class="fa fa-qrcode"></i>
-                                    </div>
-                                    <div
-                                        class="d-flex align-items-center gap-1 col-6"
-                                    >
-                                        <input
+                            </div>
+
+                            <!-- QR -->
+                            <div class="row align-items-center mb-3">
+                                <div class="col-5">
+                                    <span class="fw-semibold">
+                                        <i
+                                            class="fa fa-qrcode text-primary me-1"
+                                        ></i>
+                                        Pago QR
+                                    </span>
+                                </div>
+
+                                <div class="col-7">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">
+                                            Bs.
+                                        </span>
+                                        <InputMonto
                                             type="number"
-                                            class="form-control text-end fs-6"
+                                            class="form-control text-end"
+                                            min="0"
+                                            step="0.01"
                                             v-model="form.cancelado_qr"
                                         />
                                     </div>
                                 </div>
-                                <!-- <div
-                                    class="row py-2 my-2"
-                                    v-if="parseFloat(form.cancelado) > 0"
+                            </div>
+
+                            <!-- SALDO -->
+                            <div class="bgInactivo2 rounded p-3">
+                                <div
+                                    class="d-flex justify-content-between align-items-center"
                                 >
-                                    <div
-                                        class="col-4 d-flex align-items-center"
-                                    >
-                                        <label class="fw-bold fs-6"
-                                            >Tipo de Pago:</label
-                                        >
-                                    </div>
-                                    <div class="col-8">
-                                        <el-radio-group v-model="form.tipo_pago"
-                                            ><el-radio-button
-                                                v-for="item in tipo_pagos"
-                                                :key="item.value"
-                                                :value="item.value"
-                                            >
-                                                <i :class="item.icon"></i>
-                                                {{
-                                                    item.label
-                                                }}</el-radio-button
-                                            >
-                                        </el-radio-group>
-                                    </div>
-                                </div> -->
-                                <div class="row bgInactivo2 py-2">
-                                    <div
-                                        class="col-12 fw-bolder text-danger fs-5"
-                                    >
-                                        Saldo Bs.
-                                        <div class="float-end">
-                                            {{ saldoVenta.toFixed(2) }}
-                                        </div>
-                                    </div>
+                                    <span class="fw-bold text-danger">
+                                        <i class="fa fa-coins me-1"></i>
+                                        Saldo pendiente
+                                    </span>
+
+                                    <strong class="fs-5 text-danger">
+                                        Bs. {{ getFormatoMoneda(saldoVenta) }}
+                                    </strong>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="card-footer">
-                        <div class="row">
-                            <div class="col-12">
-                                <button
-                                    type="button"
-                                    class="btn btn-primary btn-sm w-100"
-                                    :disabled="enviando"
-                                    @click.prevent="enviarFormulario"
-                                    v-html="textBtn"
-                                ></button>
-                                <button
-                                    type="button"
-                                    class="btn btn-default btn-sm w-100 mt-2 border"
-                                    @click="cancelarVenta"
-                                    v-html="txtBtnCancelar"
-                                ></button>
-                            </div>
-                        </div>
+
+                    <!-- ========================================= -->
+                    <!-- BOTONES                                   -->
+                    <!-- ========================================= -->
+                    <div class="card-footer bg-white p-3">
+                        <button
+                            type="button"
+                            class="btn btn-primary w-100 fw-bold py-2"
+                            :disabled="enviando"
+                            @click.prevent="enviarFormulario"
+                            v-html="textBtn"
+                        ></button>
+
+                        <button
+                            type="button"
+                            class="btn btn-light border text-danger w-100 mt-2"
+                            @click="cancelarVenta"
+                            v-html="txtBtnCancelar"
+                        ></button>
                     </div>
                 </div>
             </div>

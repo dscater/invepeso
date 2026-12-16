@@ -25,6 +25,7 @@ class KardexProducto extends Model
         "monto_salida",
         "monto_saldo",
         "fecha",
+        "user_id",
         "status",
     ];
 
@@ -38,13 +39,33 @@ class KardexProducto extends Model
         return $this->belongsTo(Almacen::class, 'almacen_id');
     }
 
+    public function producto()
+    {
+        return $this->belongsTo(Producto::class, 'producto_id');
+    }
+
     public function ingreso_detalle()
     {
-        return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
+        return $this->belongsTo(IngresoDetalle::class, 'registro_id');
+    }
+
+    public function ingreso_recepcion()
+    {
+        return $this->belongsTo(IngresoRecepcion::class, 'registro_id');
+    }
+
+    public function traspaso_detalle()
+    {
+        return $this->belongsTo(TraspasoDetalle::class, 'registro_id');
     }
 
     public function venta_detalle()
     {
         return $this->belongsTo(VentaDetalle::class, 'registro_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

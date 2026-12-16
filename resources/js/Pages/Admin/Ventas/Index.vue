@@ -511,7 +511,6 @@ const actualizarResumen = () => {
                         </div>
                         <MiTable
                             v-show="tablaLista"
-                            :tableClass="'bg-white mitabla'"
                             ref="miTable"
                             :cols="headers"
                             :api="true"

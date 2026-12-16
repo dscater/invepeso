@@ -3,6 +3,7 @@
 import { toast } from "vue3-toastify";
 import "vue3-toastify/dist/index.css";
 import { watch, ref, computed, onMounted, nextTick } from "vue";
+import InputMonto from "@/Components/InputMonto.vue";
 const props = defineProps({
     form: {
         type: Object,
@@ -178,13 +179,7 @@ onMounted(() => {
                                     >Monto Efectivo
                                     <i class="fa fa-money-bill"></i> Bs.</label
                                 >
-                                <input
-                                    type="number"
-                                    min="0"
-                                    v-model="form.monto_efectivo"
-                                    class="form-control"
-                                    placeholder="Monto en Bolivianos"
-                                />
+                                <InputMonto v-model="form.monto_efectivo" />
                                 <ul
                                     v-if="form.errors?.monto_efectivo"
                                     class="d-block text-danger list-unstyled"
@@ -199,13 +194,7 @@ onMounted(() => {
                                     >Monto QR
                                     <i class="fa fa-qrcode"></i> Bs.</label
                                 >
-                                <input
-                                    type="number"
-                                    min="0"
-                                    v-model="form.monto_qr"
-                                    class="form-control"
-                                    placeholder="Monto en Bolivianos"
-                                />
+                                <InputMonto v-model="form.monto_qr" />
                                 <ul
                                     v-if="form.errors?.monto_qr"
                                     class="d-block text-danger list-unstyled"

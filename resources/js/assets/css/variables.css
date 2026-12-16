@@ -1,36 +1,154 @@
 :root {
+    /* =========================================
+       COLORES PRINCIPALES DEL SISTEMA
+    ========================================= */
     --bg1: #012261;
     --bg2: #005f8d;
     --bg3: #222324;
     --bg4: #e1f5fe;
     --bg5: #5b6b79;
     --bg6: #f3f3f3;
+    --bg7: #1d1f21;
+
     --bgWhite: #ffffff;
+    --bgOffWhite: #fdfdfd;
     --bg2t: rgba(0, 94, 141, 0.822);
-    --bgVerificado: rgb(243, 253, 150);
-    --bgVerificado2: rgb(251, 255, 218);
-    --bgDarkPrincipal: #1d1f21;
+
+    --colorBlack: #000000;
+    --colorRed: #ff0000;
+    --borderColorFilter: #e7edf5;
+
+    /* =========================================
+       COLORES GRIS
+    ========================================= */
+    --bgGray: #64748b;
     --bgGrayLight: #e7eaee;
-    --bgDarkGray: rgb(161, 161, 161);
+    --bgDarkGray: #a1a1a1;
     --bgDarkGrayP: #555555;
-    --bgSuccess: #179168;
-    --bgSuccess2: #cdf7e9;
-    --bgSuccessH: #ccffe7;
-    --bgDanger: #c00404;
-    --bgDanger2: #b90000;
-    --bgDanger3: #ffebeb;
-    --bgWhite: #fdfdfd;
-    --bgYellow: yellow;
-    --bgPrecargado: #f59e0b;
-    --bgNuevo: #22c55e;
+    --bgDarkPrincipal: #1d1f21;
+
+    /* =========================================
+       COLORES AZULES
+    ========================================= */
+    --bgAzulClaro: #e1f5fe;
+    --bgAzulClaroH: #b3e5fc;
     --bgPrimary: #136ace;
     --bgPrimary2: #d9e9fc;
     --bgInfo: #13c8ce;
     --bgInfo2: #e3feff;
+
+    /* =========================================
+       ESTADOS Y NOTIFICACIONES
+    ========================================= */
+    --bgSuccess: #179168;
+    --bgSuccess2: #cdf7e9;
+    --bgSuccessH: #ccffe7;
+
+    --bgDanger: #c00404;
+    --bgDanger2: #b90000;
+    --bgDanger3: #ffebeb;
+
     --bgWarning: #ceb213;
     --bgWarning2: #fcf4cc;
+
+    --bgPrecargado: #f59e0b;
+    --bgNuevo: #22c55e;
     --bgActivo: #13ce66;
     --bgActivo2: #d3fae5;
     --bgInactivo: #ff4949;
     --bgInactivo2: #ffe3e3;
+
+    --bgVerificado: rgb(243, 253, 150);
+    --bgVerificado2: rgb(251, 255, 218);
+    --bgYellow: #ffff00;
+
+    /* =========================================
+       COMPATIBILIDAD CON VARIABLES ANTERIORES
+    ========================================= */
+    --success: var(--bgSuccess);
+    --danger: var(--bgDanger);
+
+    /* =========================================
+       NUEVOS COLORES: TEXTOS
+    ========================================= */
+    --textPrimary: #344054;
+    --textSecondary: #667085;
+    --textMuted: #98a2b3;
+    --textDark: #101828;
+    --textHeading: #1e293b;
+    --textLabel: #475467;
+    --textSlate: #334155;
+    --textSlateLight: #64748b;
+
+    /* =========================================
+       NUEVOS COLORES: BORDES
+    ========================================= */
+    --borderColor: #e4e7ec;
+    --borderColorLight: #eaecf0;
+    --borderColorLighter: #eef2f7;
+    --borderColorSoft: #edf1f6;
+    --borderColorTable: #f0f1f3;
+    --borderColorSlate: #e8edf3;
+
+    /* =========================================
+       NUEVOS COLORES: FONDOS NEUTROS
+    ========================================= */
+    --bgSlate50: #f8fafc;
+    --bgSlate100: #f1f5f9;
+    --bgSlate200: #e2e8f0;
+    --bgSlate300: #cbd5e1;
+    --bgGray50: #f9fafb;
+    --bgGray100: #f2f4f7;
+    --bgGray200: #f5f5f5;
+
+    /* =========================================
+       NUEVOS COLORES: DASHBOARD
+    ========================================= */
+    --bgDashboardIcon: #eaf2ff;
+    --bgDashboardBlue: #eff6ff;
+    --bgDashboardGreen: #ecfdf3;
+    --bgDashboardRed: #fef2f2;
+    --bgDashboardPurple: #f5f3ff;
+
+    --colorDashboardBlue: #2563eb;
+    --colorDashboardGreen: #16a34a;
+    --colorDashboardRed: #dc2626;
+    --colorDashboardPurple: #7c3aed;
+    --colorDashboardGray: #475569;
+    --colorDashboardBlueLight: #3b82f6;
+
+    /* =========================================
+       NUEVOS COLORES: FORMULARIOS
+    ========================================= */
+    --bgInput: transparent;
+    --bgInputFocus: #ffffff;
+    --colorInput: #333333;
+    --colorInputPlaceholder: #999999;
+    --colorInputBorder: #cccccc;
+    --colorInputFocus: #86b7fe;
+    --colorInputFocusSoft: #93b4ed;
+    --colorInputFocusShadow: rgba(59, 130, 246, 0.08);
+    --colorCheckboxBorder: #999999;
+
+    /* =========================================
+       NUEVOS COLORES: TABLAS Y COMPONENTES
+    ========================================= */
+    --bgTableHeader: #f9fafb;
+    --bgTableHover: #f9fafb;
+    --bgLoadingOverlay: rgba(255, 255, 255, 0.75);
+    --bgModalOverlay: rgba(0, 0, 0, 0.7);
+
+    /* =========================================
+       NUEVOS COLORES: SOMBRAS
+    ========================================= */
+    --shadowDashboard: rgba(15, 23, 42, 0.04);
+    --shadowDashboardBlue: rgba(37, 99, 235, 0.15);
+    --shadowCard: rgba(16, 24, 40, 0.06);
+    --shadowNone: transparent;
+
+    /* =========================================
+   COLORES ADICIONALES
+========================================= */
+    --bgYellow2: #fff9c4;
+    --bgDark: #222324;
 }

@@ -4,6 +4,7 @@ import { useForm, usePage } from "@inertiajs/vue3";
 import { useAxios } from "@/composables/axios/useAxios";
 import { watch, ref, computed, onMounted, nextTick } from "vue";
 import { useDate } from "@/composables/useDate";
+import InputMonto from "@/Components/InputMonto.vue";
 const { axiosDelete } = useAxios();
 // TOAST
 import { toast } from "vue3-toastify";
@@ -406,16 +407,11 @@ onMounted(() => {
                                             <span class="input-group-text">
                                                 <i class="fa fa-money-bill"></i>
                                             </span>
-                                            <div
-                                                class="form-control border-0 p-0"
-                                            >
-                                                <input
-                                                    v-model="
-                                                        formCobro.monto_efectivo
-                                                    "
-                                                    class="form-control"
-                                                />
-                                            </div>
+                                            <InputMonto
+                                                v-model="
+                                                    formCobro.monto_efectivo
+                                                "
+                                            />
                                         </div>
                                         <ul
                                             v-if="
@@ -440,14 +436,9 @@ onMounted(() => {
                                             <span class="input-group-text">
                                                 <i class="fa fa-qrcode"></i>
                                             </span>
-                                            <div
-                                                class="form-control border-0 p-0"
-                                            >
-                                                <input
-                                                    v-model="formCobro.monto_qr"
-                                                    class="form-control"
-                                                />
-                                            </div>
+                                            <InputMonto
+                                                v-model="formCobro.monto_qr"
+                                            />
                                         </div>
                                         <ul
                                             v-if="formCobro.errors?.monto_qr"

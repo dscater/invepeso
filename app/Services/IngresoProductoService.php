@@ -416,265 +416,99 @@ class IngresoProductoService
      * @return IngresoProducto
      */
 
-    public function actualizar(array $datos, IngresoProducto $ingreso_producto): IngresoProducto
-    {
-        $old_ingreso_producto = clone $ingreso_producto;
+    public function actualizar(
+        array $datos,
+        IngresoProducto $ingreso_producto
+    ): IngresoProducto {
 
-        $almacen = Almacen::findOrFail($datos["almacen_id"]);
+        return DB::transaction(function () use ($datos, $ingreso_producto) {
 
-        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+            $old_ingreso_producto = clone $ingreso_producto;
 
-        $cambio_almacen = $old_ingreso_producto->almacen_id != $almacen->id;
+            $almacen = Almacen::findOrFail($datos["almacen_id"]);
 
-        // OBTENER DETALLES ANTERIORES
-        $old_detalles = IngresoDetalle::where(
-            "ingreso_producto_id",
-            $ingreso_producto->id
-        )->get();
+            $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
 
-        // VALIDAR QUE NO EXISTAN DETALLES VERIFICADOS SI CAMBIA EL ALMACÉN
-        if ($cambio_almacen) {
-            foreach ($old_detalles as $old_detalle) {
-                if ($old_detalle->verificado !== NULL) {
-                    throw new Exception(
-                        "No se puede cambiar el almacén porque existe un producto que ya fue verificado."
-                    );
+            $cambio_almacen =
+                $old_ingreso_producto->almacen_id != $almacen->id;
+
+            // OBTENER DETALLES ANTERIORES
+            $old_detalles = IngresoDetalle::where(
+                "ingreso_producto_id",
+                $ingreso_producto->id
+            )->get();
+
+            // VALIDAR CAMBIO DE ALMACÉN
+            if ($cambio_almacen) {
+
+                foreach ($old_detalles as $old_detalle) {
+
+                    if ($old_detalle->verificado !== NULL) {
+
+                        throw new Exception(
+                            "No se puede cambiar el almacén porque existe un producto que ya fue verificado."
+                        );
+                    }
                 }
             }
-        }
 
-        // PAGOS POSTERIORES REALIZADOS
-        $pagos_posteriores = IngresoPago::where(
-            "ingreso_producto_id",
-            $ingreso_producto->id
-        )->sum("monto_total");
+            /*
+        |--------------------------------------------------------------------------
+        | PROCESAR DETALLES
+        |--------------------------------------------------------------------------
+        */
 
-        // NUEVO PAGO INICIAL
-        $cancelado_efectivo = (float) ($datos["cancelado_efectivo"] ?? 0);
-        $cancelado_qr = (float) ($datos["cancelado_qr"] ?? 0);
-
-        $nuevo_pago_inicial = $cancelado_efectivo + $cancelado_qr;
-
-        // TOTAL PAGADO
-        $total_pagado = $nuevo_pago_inicial + (float) $pagos_posteriores;
-
-        // VALIDAR QUE LOS PAGOS NO SUPEREN EL NUEVO TOTAL
-        if ($total_pagado > (float) $datos["total"]) {
-            throw new Exception(
-                "No se puede modificar el ingreso. El total pagado es Bs. " .
-                    number_format($total_pagado, 2) .
-                    " y no puede superar el nuevo total de Bs. " .
-                    number_format((float) $datos["total"], 2)
-            );
-        }
-
-        // CALCULAR NUEVO SALDO
-        $nuevo_saldo = (float) $datos["total"] - $total_pagado;
-
-        // ACTUALIZAR CABECERA
-        $ingreso_producto->update([
-            "sucursal_id" => $almacen->sucursal_id,
-            "almacen_id" => $almacen->id,
-            "tipo_ingreso_id" => $datos["tipo_ingreso_id"],
-            "proveedor_id" => $datos["proveedor_id"],
-            "descripcion" => mb_strtoupper($datos["descripcion"] ?? ""),
-            "total" => $datos["total"],
-            "cancelado_efectivo" => $cancelado_efectivo,
-            "cancelado_qr" => $cancelado_qr,
-            "total_cancelado" => $total_pagado,
-            "saldo" => $nuevo_saldo,
-            "tipo_compra" => $nuevo_saldo > 0 ? "CRÉDITO" : "CONTADO",
-            "fecha" => $datos["fecha"] ?? $fecha_actual,
-            "hora" => $datos["hora"] ?? NULL,
-            "user_id" => Auth::user()->id,
-        ]);
-
-        // SI CAMBIÓ EL ALMACÉN
-        if ($cambio_almacen) {
-
-            // REVERTIR LOS MOVIMIENTOS DEL ALMACÉN ANTERIOR
-            foreach ($old_detalles as $old_detalle) {
-
-                $producto = Producto::findOrFail($old_detalle->producto_id);
-
-                // REGISTRAR EGRESO DEL STOCK ANTERIOR
-                $this->kardex_producto_service->registrarMovimiento(
-                    $old_ingreso_producto->sucursal_id,
-                    $old_ingreso_producto->almacen_id,
-                    "INGRESO DE PRODUCTO",
-                    "EGRESO",
-                    NULL,
-                    $producto,
-                    $old_detalle->cantidad,
-                    $old_detalle->costo,
-                    "EGRESO POR MODIFICACIÓN DE INGRESO - " . $ingreso_producto->codigo,
-                    "IngresoDetalle",
-                    $old_detalle->id
-                );
-
-                // ELIMINAR DETALLE ANTERIOR
-                $old_detalle->delete();
-            }
-
-            // REGISTRAR NUEVOS INGRESOS EN EL NUEVO ALMACÉN
-            foreach ($datos["ingreso_detalles"] as $item) {
-
-                $ingreso_detalle = IngresoDetalle::create([
-                    "ingreso_producto_id" => $ingreso_producto->id,
-                    "tipo_ingreso_id" => $ingreso_producto->tipo_ingreso_id,
-                    "producto_id" => $item["producto_id"],
-                    "cantidad" => $item["cantidad"],
-                    "verificado" => NULL,
-                    "faltantes" => NULL,
-                    "respuesto" => NULL,
-                    "observacion" => NULL,
-                    "cantidad_fisica" => NULL,
-                    "costo" => $item["costo"],
-                    "subtotal" => $item["subtotal"],
-                ]);
-
-                $producto = Producto::findOrFail($ingreso_detalle->producto_id);
-
-                // REGISTRAR INGRESO DE STOCK
-                $this->kardex_producto_service->registrarMovimiento(
-                    $ingreso_producto->sucursal_id,
-                    $ingreso_producto->almacen_id,
-                    "INGRESO DE PRODUCTO",
-                    "INGRESO",
-                    NULL,
-                    $producto,
-                    $ingreso_detalle->cantidad,
-                    $ingreso_detalle->costo,
-                    $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
-                    "IngresoDetalle",
-                    $ingreso_detalle->id
-                );
-            }
-        } else {
-
-            // ACTUALIZAR DETALLES SIN CAMBIO DE ALMACÉN
             foreach ($datos["ingreso_detalles"] as $item) {
 
                 // CREAR NUEVO DETALLE
-                if ($item["id"] == 0) {
+                if ((int) $item["id"] === 0) {
 
-                    $ingreso_detalle = IngresoDetalle::create([
+                    IngresoDetalle::create([
                         "ingreso_producto_id" => $ingreso_producto->id,
-                        "tipo_ingreso_id" => $ingreso_producto->tipo_ingreso_id,
+                        "tipo_ingreso_id" => $datos["tipo_ingreso_id"],
                         "producto_id" => $item["producto_id"],
                         "cantidad" => $item["cantidad"],
                         "verificado" => NULL,
                         "faltantes" => NULL,
-                        "respuesto" => NULL,
+                        "repuesto" => NULL,
                         "observacion" => NULL,
                         "cantidad_fisica" => NULL,
                         "costo" => $item["costo"],
                         "subtotal" => $item["subtotal"],
+                        "estado_ingreso" => "PENDIENTE",
+                        "estado_faltantes" => NULL,
                     ]);
-
-                    $producto = Producto::findOrFail($ingreso_detalle->producto_id);
-
-                    // REGISTRAR INGRESO DE STOCK
-                    $this->kardex_producto_service->registrarMovimiento(
-                        $ingreso_producto->sucursal_id,
-                        $ingreso_producto->almacen_id,
-                        "INGRESO DE PRODUCTO",
-                        "INGRESO",
-                        NULL,
-                        $producto,
-                        $ingreso_detalle->cantidad,
-                        $ingreso_detalle->costo,
-                        $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
-                        "IngresoDetalle",
-                        $ingreso_detalle->id
-                    );
                 } else {
 
+                    // OBTENER DETALLE EXISTENTE
                     $ingreso_detalle = IngresoDetalle::where(
                         "ingreso_producto_id",
                         $ingreso_producto->id
                     )->findOrFail($item["id"]);
 
-                    // SI ESTÁ VERIFICADO, NO MODIFICAR Y CONTINUAR
-                    if ($ingreso_detalle->verificado !== NULL) {
+                    // SI ESTÁ VERIFICADO, NO MODIFICAR
+                    if ($ingreso_detalle->estado_ingreso === "VERIFICADO") {
                         continue;
                     }
 
-                    // COMPARAR CANTIDAD Y PRODUCTO
-                    $cantidad_cambio =
-                        (float) $item["cantidad"] !=
-                        (float) ($item["cantidad_aux"] ?? $ingreso_detalle->cantidad);
-
-                    $producto_cambio =
-                        (int) $item["producto_id"] !=
-                        (int) $ingreso_detalle->producto_id;
-
-                    // SI CAMBIÓ LA CANTIDAD O EL PRODUCTO, ACTUALIZAR KARDEX
-                    if ($cantidad_cambio || $producto_cambio) {
-
-                        // OBTENER PRODUCTO ANTERIOR
-                        $producto_anterior = Producto::findOrFail(
-                            $ingreso_detalle->producto_id
-                        );
-
-                        // REVERTIR EL INGRESO ANTERIOR
-                        $this->kardex_producto_service->registrarMovimiento(
-                            $old_ingreso_producto->sucursal_id,
-                            $old_ingreso_producto->almacen_id,
-                            "INGRESO DE PRODUCTO",
-                            "EGRESO",
-                            NULL,
-                            $producto_anterior,
-                            $ingreso_detalle->cantidad,
-                            $ingreso_detalle->costo,
-                            "EGRESO POR MODIFICACIÓN DE INGRESO - " . $ingreso_producto->codigo,
-                            "IngresoDetalle",
-                            $ingreso_detalle->id
-                        );
-
-                        // ACTUALIZAR DETALLE
-                        $ingreso_detalle->update([
-                            "tipo_ingreso_id" => $ingreso_producto->tipo_ingreso_id,
-                            "producto_id" => $item["producto_id"],
-                            "cantidad" => $item["cantidad"],
-                            "costo" => $item["costo"],
-                            "subtotal" => $item["subtotal"],
-                        ]);
-
-                        // OBTENER NUEVO PRODUCTO
-                        $producto_nuevo = Producto::findOrFail(
-                            $ingreso_detalle->producto_id
-                        );
-
-                        // REGISTRAR NUEVO INGRESO DE STOCK
-                        $this->kardex_producto_service->registrarMovimiento(
-                            $ingreso_producto->sucursal_id,
-                            $ingreso_producto->almacen_id,
-                            "INGRESO DE PRODUCTO",
-                            "INGRESO",
-                            NULL,
-                            $producto_nuevo,
-                            $ingreso_detalle->cantidad,
-                            $ingreso_detalle->costo,
-                            $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
-                            "IngresoDetalle",
-                            $ingreso_detalle->id
-                        );
-                    } else {
-
-                        // SI NO CAMBIÓ CANTIDAD NI PRODUCTO,
-                        // ACTUALIZAR LOS DEMÁS DATOS SIN MOVER EL KARDEX
-                        $ingreso_detalle->update([
-                            "tipo_ingreso_id" => $ingreso_producto->tipo_ingreso_id,
-                            "costo" => $item["costo"],
-                            "subtotal" => $item["subtotal"],
-                        ]);
-                    }
+                    // ACTUALIZAR DETALLE PENDIENTE
+                    $ingreso_detalle->update([
+                        "tipo_ingreso_id" => $datos["tipo_ingreso_id"],
+                        "producto_id" => $item["producto_id"],
+                        "cantidad" => $item["cantidad"],
+                        "costo" => $item["costo"],
+                        "subtotal" => $item["subtotal"],
+                    ]);
                 }
             }
 
-            // PROCESAR DETALLES ELIMINADOS
-            if (isset($datos["eliminados"])) {
+            /*
+        |--------------------------------------------------------------------------
+        | PROCESAR DETALLES ELIMINADOS
+        |--------------------------------------------------------------------------
+        */
+
+            if (!empty($datos["eliminados"])) {
 
                 foreach ($datos["eliminados"] as $id) {
 
@@ -683,65 +517,136 @@ class IngresoProductoService
                         $ingreso_producto->id
                     )->findOrFail($id);
 
-                    // SI ESTÁ VERIFICADO, NO ELIMINAR Y CONTINUAR
-                    if ($ingreso_detalle->verificado !== NULL) {
+                    // SI ESTÁ VERIFICADO, NO ELIMINAR
+                    if ($ingreso_detalle->estado_ingreso === "VERIFICADO") {
                         continue;
                     }
 
-                    $producto = Producto::findOrFail(
-                        $ingreso_detalle->producto_id
-                    );
-
-                    // REGISTRAR EGRESO DEL STOCK
-                    $this->kardex_producto_service->registrarMovimiento(
-                        $old_ingreso_producto->sucursal_id,
-                        $old_ingreso_producto->almacen_id,
-                        "INGRESO DE PRODUCTO",
-                        "EGRESO",
-                        NULL,
-                        $producto,
-                        $ingreso_detalle->cantidad,
-                        $ingreso_detalle->costo,
-                        "EGRESO POR ELIMINACIÓN DE INGRESO - " . $ingreso_producto->codigo,
-                        "IngresoDetalle",
-                        $ingreso_detalle->id
-                    );
-
-                    // ELIMINAR DETALLE
+                    // ELIMINAR DETALLE PENDIENTE
                     $ingreso_detalle->delete();
                 }
             }
-        }
 
-        // REGISTRAR MOVIMIENTO DE CAJA
-        $movimiento_caja = MovimientoCaja::where("modulo", "IngresoProducto")
-            ->where("registro_id", $ingreso_producto->id)
-            ->where("status", 1)
-            ->first();
+            /*
+        |--------------------------------------------------------------------------
+        | CALCULAR TOTAL DEL INGRESO
+        |--------------------------------------------------------------------------
+        */
 
-        $datos_movimiento = [
-            "sucursal_id" => $ingreso_producto->sucursal_id,
-            "almacen_id" => $ingreso_producto->almacen_id,
-            "registro_id" => $ingreso_producto->id,
-            "monto_efectivo" => $ingreso_producto->cancelado_efectivo,
-            "monto_qr" => $ingreso_producto->cancelado_qr,
-        ];
+            // SUMAR TODOS LOS SUBTOTALES ACTUALES
+            // INCLUYE LOS DETALLES VERIFICADOS Y PENDIENTES
+            $nuevo_total = (float) IngresoDetalle::where(
+                "ingreso_producto_id",
+                $ingreso_producto->id
+            )->sum("subtotal");
 
-        $this->movimiento_caja_service->actualizarIngresoProducto(
-            $datos_movimiento,
-            $movimiento_caja
-        );
+            /*
+        |--------------------------------------------------------------------------
+        | CALCULAR PAGOS Y SALDO
+        |--------------------------------------------------------------------------
+        */
 
-        // REGISTRAR ACCIÓN
-        $this->historialAccionService->registrarAccion(
-            $this->modulo,
-            "MODIFICACIÓN",
-            "ACTUALIZÓ UN INGRESO DE PRODUCTOS",
-            $old_ingreso_producto,
-            $ingreso_producto->withoutRelations()
-        );
+            // PAGOS POSTERIORES
+            $pagos_posteriores = (float) IngresoPago::where(
+                "ingreso_producto_id",
+                $ingreso_producto->id
+            )->sum("monto_total");
 
-        return $ingreso_producto;
+            // PAGO INICIAL
+            $cancelado_efectivo = (float) (
+                $datos["cancelado_efectivo"] ?? 0
+            );
+
+            $cancelado_qr = (float) (
+                $datos["cancelado_qr"] ?? 0
+            );
+
+            // TOTAL PAGADO
+            $total_pagado =
+                $cancelado_efectivo +
+                $cancelado_qr +
+                $pagos_posteriores;
+
+            // VALIDAR QUE LOS PAGOS NO SUPEREN EL TOTAL
+            if ($total_pagado > $nuevo_total) {
+
+                throw new Exception(
+                    "No se puede modificar el ingreso. El total pagado es Bs. " .
+                        number_format($total_pagado, 2) .
+                        " y no puede superar el nuevo total de Bs. " .
+                        number_format($nuevo_total, 2)
+                );
+            }
+
+            // CALCULAR SALDO
+            $nuevo_saldo = $nuevo_total - $total_pagado;
+
+            /*
+        |--------------------------------------------------------------------------
+        | ACTUALIZAR CABECERA
+        |--------------------------------------------------------------------------
+        */
+
+            $ingreso_producto->update([
+                "sucursal_id" => $almacen->sucursal_id,
+                "almacen_id" => $almacen->id,
+                "tipo_ingreso_id" => $datos["tipo_ingreso_id"],
+                "proveedor_id" => $datos["proveedor_id"],
+                "descripcion" => mb_strtoupper($datos["descripcion"] ?? ""),
+                "total" => $nuevo_total,
+                "cancelado_efectivo" => $cancelado_efectivo,
+                "cancelado_qr" => $cancelado_qr,
+                "total_cancelado" => $total_pagado,
+                "saldo" => $nuevo_saldo,
+                "tipo_compra" => $nuevo_saldo > 0 ? "CRÉDITO" : "CONTADO",
+                "fecha" => $datos["fecha"] ?? $fecha_actual,
+                "hora" => $datos["hora"] ?? NULL,
+                "user_id" => Auth::id(),
+            ]);
+
+            /*
+        |--------------------------------------------------------------------------
+        | ACTUALIZAR MOVIMIENTO DE CAJA
+        |--------------------------------------------------------------------------
+        */
+
+            $movimiento_caja = MovimientoCaja::where(
+                "modulo",
+                "IngresoProducto"
+            )
+                ->where("registro_id", $ingreso_producto->id)
+                ->where("status", 1)
+                ->first();
+
+            $datos_movimiento = [
+                "sucursal_id" => $ingreso_producto->sucursal_id,
+                "almacen_id" => $ingreso_producto->almacen_id,
+                "registro_id" => $ingreso_producto->id,
+                "monto_efectivo" => $ingreso_producto->cancelado_efectivo,
+                "monto_qr" => $ingreso_producto->cancelado_qr,
+            ];
+
+            $this->movimiento_caja_service->actualizarIngresoProducto(
+                $datos_movimiento,
+                $movimiento_caja
+            );
+
+            /*
+        |--------------------------------------------------------------------------
+        | REGISTRAR HISTORIAL
+        |--------------------------------------------------------------------------
+        */
+
+            $this->historialAccionService->registrarAccion(
+                $this->modulo,
+                "MODIFICACIÓN",
+                "ACTUALIZÓ UN INGRESO DE PRODUCTOS",
+                $old_ingreso_producto,
+                $ingreso_producto->withoutRelations()
+            );
+
+            return $ingreso_producto->fresh();
+        });
     }
 
 

@@ -3,6 +3,8 @@ import MiModal from "@/Components/MiModal.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { useAxios } from "@/composables/axios/useAxios";
 import { watch, ref, computed, onMounted, nextTick } from "vue";
+import { useDate } from "@/composables/useDate";
+import InputMonto from "@/Components/InputMonto.vue";
 const { axiosDelete } = useAxios();
 // TOAST
 import { toast } from "vue3-toastify";
@@ -176,8 +178,8 @@ const initialState = {
     monto_efectivo: 0,
     monto_qr: 0,
     monto_total: 0,
-    fecha: "",
-    hora: "",
+    fecha: useDate().getFechaActual(),
+    hora: useDate().getHoraActual(),
     user_id: "",
     _method: "POST",
 };
@@ -379,7 +381,7 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <label
                                             >Monto Efectivo
                                             <i class="fa fa-money-bill"></i
@@ -388,16 +390,11 @@ onMounted(() => {
                                             <span class="input-group-text">
                                                 <i class="fa fa-money-bill"></i>
                                             </span>
-                                            <div
-                                                class="form-control border-0 p-0"
-                                            >
-                                                <input
-                                                    v-model="
-                                                        formPago.monto_efectivo
-                                                    "
-                                                    class="form-control"
-                                                />
-                                            </div>
+                                            <InputMonto
+                                                v-model="
+                                                    formPago.monto_efectivo
+                                                "
+                                            />
                                         </div>
                                         <ul
                                             v-if="
@@ -413,7 +410,7 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <label
                                             >Monto QR
                                             <i class="fa fa-qrcode"></i
@@ -422,14 +419,10 @@ onMounted(() => {
                                             <span class="input-group-text">
                                                 <i class="fa fa-qrcode"></i>
                                             </span>
-                                            <div
-                                                class="form-control border-0 p-0"
-                                            >
-                                                <input
-                                                    v-model="formPago.monto_qr"
-                                                    class="form-control"
-                                                />
-                                            </div>
+
+                                            <InputMonto
+                                                v-model="formPago.monto_qr"
+                                            />
                                         </div>
                                         <ul
                                             v-if="formPago.errors?.monto_qr"
@@ -440,8 +433,64 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
+                                    <div class="col-md-6">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <label>Fecha </label>
+                                                <div
+                                                    class="form-control border-0 p-0"
+                                                >
+                                                    <input
+                                                        type="date"
+                                                        v-model="formPago.fecha"
+                                                        class="form-control"
+                                                    />
+                                                </div>
+                                                <ul
+                                                    v-if="
+                                                        formPago.errors?.fecha
+                                                    "
+                                                    class="d-block text-danger list-unstyled"
+                                                >
+                                                    <li
+                                                        class="parsley-required"
+                                                    >
+                                                        {{
+                                                            formPago.errors
+                                                                ?.fecha
+                                                        }}
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                            <div class="col-6">
+                                                <label>Hora </label>
+                                                <div
+                                                    class="form-control border-0 p-0"
+                                                >
+                                                    <input
+                                                        type="time"
+                                                        v-model="formPago.hora"
+                                                        class="form-control"
+                                                    />
+                                                </div>
+                                                <ul
+                                                    v-if="formPago.errors?.hora"
+                                                    class="d-block text-danger list-unstyled"
+                                                >
+                                                    <li
+                                                        class="parsley-required"
+                                                    >
+                                                        {{
+                                                            formPago.errors
+                                                                ?.hora
+                                                        }}
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
                                     <div
-                                        class="col-md-2 d-flex align-items-end"
+                                        class="col-md-6 d-flex align-items-end"
                                     >
                                         <button
                                             :disabled="enviando"

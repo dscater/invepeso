@@ -36,10 +36,21 @@ export const useDate = () => {
             (match) => valores[match],
         );
     };
+    const formatoFecha = (fecha) => {
+        if (!fecha) return "-";
+
+        const valor = String(fecha).substring(0, 10);
+        const partes = valor.split("-");
+
+        if (partes.length !== 3) return valor;
+
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    };
 
     return {
         getFechaActual,
         getHoraActual,
         getFechaFormato,
+        formatoFecha,
     };
 };

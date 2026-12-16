@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 13-12-2026 a las 13:54:14
+-- Tiempo de generación: 16-12-2026 a las 01:28:25
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -278,6 +278,7 @@ CREATE TABLE `kardex_productos` (
   `monto_salida` decimal(24,2) DEFAULT NULL,
   `monto_saldo` decimal(24,2) NOT NULL,
   `fecha` date NOT NULL,
+  `user_id` bigint UNSIGNED DEFAULT NULL,
   `status` int NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL

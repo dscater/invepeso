@@ -1,19 +1,8 @@
 @import "./variables.css";
 
-.bg-secundario {
-    background-color: var(--bg7);
-}
-
-.bg-dark-gray {
-    background-color: var(--bgDarkGray);
-}
-
-table .bg-principal,
-.bg-principal {
-    background-color: var(--bg1);
-    color: white;
-}
-
+/* =========================================
+   BACKGROUNDS PRINCIPALES
+========================================= */
 .bg1 {
     background-color: var(--bg1);
 }
@@ -38,34 +27,100 @@ table .bg-principal,
     background-color: var(--bg6);
 }
 
+.bg-secundario {
+    background-color: var(--bg7);
+}
+
+.bg-principal,
+table .bg-principal {
+    background-color: var(--bg1);
+    color: var(--bgWhite);
+}
+
 .bg-item {
     background-color: var(--bg1) !important;
+}
+
+.bg-header {
+    background-color: var(--bg5);
+}
+
+/* =========================================
+   BACKGROUNDS NEUTROS
+========================================= */
+.bgWhite {
+    background-color: var(--bgWhite);
+}
+
+.bgDark {
+    background-color: var(--bgDark);
+}
+
+.bgDarkPrincipal {
+    background-color: var(--bgDarkPrincipal);
+}
+
+.bg-dark-principal,
+table .bg-dark-principal {
+    background-color: var(--bgDarkPrincipal);
+    color: var(--bgWhite);
+}
+
+.bg-dark-gray {
+    background-color: var(--bgDarkGray);
 }
 
 .bgGrayLight {
     background-color: var(--bgGrayLight);
 }
 
-.bgVerificado {
-    background-color: var(--bgVerificado);
+/* =========================================
+   BACKGROUNDS DE ESTADOS
+========================================= */
+
+/* SUCCESS */
+.bgSuccess {
+    background-color: var(--bgSuccess);
 }
 
-.bgPrecargado {
-    background-color: var(--bgPrecargado);
+.bgSuccess2 {
+    background-color: var(--bgSuccess2);
 }
 
-.txtPrimary {
-    color: var(--bgPrimary) !important;
+.btn-alert-success,
+.btn-alert-success:active {
+    background-color: var(--bgSuccess);
 }
 
-.txtActivo {
-    color: var(--bgActivo) !important;
+.btn-alert-success:hover {
+    background-color: var(--bgSuccessH);
 }
 
-.txtInactivo {
-    color: var(--bgInactivo) !important;
+/* DANGER */
+.bgDanger {
+    background-color: var(--bgDanger);
 }
 
+.bgDanger2 {
+    background-color: var(--bgDanger2);
+}
+
+.bgDanger3 {
+    background-color: var(--bgDanger3);
+}
+
+/* WARNING */
+.bgWarning {
+    background-color: var(--bgWarning);
+}
+
+.bgWarning2 {
+    background-color: var(--bgWarning2);
+}
+
+/* =========================================
+   BACKGROUNDS DE INFORMACIÓN
+========================================= */
 .bgPrimary {
     background-color: var(--bgPrimary);
 }
@@ -82,14 +137,9 @@ table .bg-principal,
     background-color: var(--bgInfo2);
 }
 
-.bgWarning {
-    background-color: var(--bgWarning);
-}
-
-.bgWarning2 {
-    background-color: var(--bgWarning2);
-}
-
+/* =========================================
+   BACKGROUNDS DE ESTADO DE REGISTROS
+========================================= */
 .bgActivo {
     background-color: var(--bgActivo);
 }
@@ -106,10 +156,25 @@ table .bg-principal,
     background-color: var(--bgInactivo2);
 }
 
-.bgWhite {
-    background-color: var(--bgWhite);
+.bgVerificado {
+    background-color: var(--bgVerificado);
 }
 
+.bgVerificado2 {
+    background-color: var(--bgVerificado2);
+}
+
+.bgPrecargado {
+    background-color: var(--bgPrecargado);
+}
+
+.bgNuevo {
+    background-color: var(--bgNuevo);
+}
+
+/* =========================================
+   BACKGROUNDS AMARILLOS
+========================================= */
 .bgYellow {
     background-color: var(--bgYellow);
 }
@@ -118,50 +183,110 @@ table .bg-principal,
     background-color: var(--bgYellow2);
 }
 
-.bgDark {
-    background-color: var(--bgDark);
+/* =========================================
+   TEXTOS PRINCIPALES
+========================================= */
+.txtPrimary {
+    color: var(--bgPrimary) !important;
 }
 
-.btn-alert-success:active,
-.btn-alert-success {
-    background-color: var(--bgSuccess);
+.txtActivo {
+    color: var(--bgActivo) !important;
 }
 
-.btn-alert-success:hover {
-    background-color: var(--bgSuccessH);
-}
-.bg-header {
-    background-color: var(--bg5);
+.txtInactivo {
+    color: var(--bgInactivo) !important;
 }
 
-table .bg-dark-principal,
-.bg-dark-principal {
-    background-color: var(--bgDarkPrincipal);
-    color: white;
+/* =========================================
+   TEXTOS DE ESTADOS
+========================================= */
+.txtSuccess {
+    color: var(--bgSuccess) !important;
 }
 
-.bgDarkPrincipal {
-    background-color: var(--bgDarkPrincipal);
+.txtDanger {
+    color: var(--bgDanger) !important;
 }
 
+.txtWarning {
+    color: var(--bgWarning) !important;
+}
+
+.txtInfo {
+    color: var(--bgInfo) !important;
+}
+
+.txtPrecargado {
+    color: var(--bgPrecargado) !important;
+}
+
+.txtNuevo {
+    color: var(--bgNuevo) !important;
+}
+
+.txtVerificado {
+    color: var(--bgVerificado) !important;
+}
+
+/* =========================================
+   TEXTOS NEUTROS
+========================================= */
+.txtWhite {
+    color: var(--bgWhite) !important;
+}
+
+.txtDark {
+    color: var(--bgDark) !important;
+}
+
+.txtDarkPrincipal {
+    color: var(--bgDarkPrincipal) !important;
+}
+
+.txtGray {
+    color: var(--bgGray) !important;
+}
+
+.txtGrayLight {
+    color: var(--bgGrayLight) !important;
+}
+
+.txtPrincipal {
+    color: var(--bg3) !important;
+}
+
+.txtSecundario {
+    color: var(--bg7) !important;
+}
+
+/* =========================================
+   MODALES Y COMPONENTES
+========================================= */
 .modal-body.bg-principal b,
 .modal-body.bg-principal .fot-weight-bold {
     color: var(--bg6);
 }
-.modal-body.bg-principal .text-white,
+
 .modal-body.bg-principal .text-white,
 .text-white {
-    color: white !important;
+    color: var(--bgWhite) !important;
 }
 
+.modal .modal-header button.close {
+    color: var(--bgWhite);
+}
+
+/* =========================================
+   PAGINACIÓN
+========================================= */
 .page-item.active .page-link {
     background-color: var(--bg1);
 }
 
-.modal .modal-header button.close {
-    color: white;
-}
-
+/* =========================================
+   BORDES
+========================================= */
 .border-dashed {
     border: dashed 1.3px var(--bgDarkGray) !important;
 }
@@ -170,7 +295,9 @@ table .bg-dark-principal,
     border: dotted 1.3px var(--bgDarkGray) !important;
 }
 
-/* LOGIN */
+/* =========================================
+   LOGIN
+========================================= */
 body.app-blank.login {
     background-color: var(--bgGrayLight);
 }

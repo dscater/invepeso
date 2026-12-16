@@ -1,9 +1,9 @@
 export const useFormater = () => {
     const getFormatoMoneda = (valor) => {
-        return new Intl.NumberFormat("es-US", {
+        return new Intl.NumberFormat("en-US", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
-        }).format(valor);
+        }).format(valor ?? 0);
     };
 
     return {

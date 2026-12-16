@@ -213,7 +213,7 @@ class ReporteController extends Controller
         $this->configuracion = Configuracion::first();
         if (!$this->configuracion) {
             $this->configuracion = new Configuracion([
-                "nombre_sistema" => "MEDINTER S.A.",
+                "nombre_sistema" => "INVEPESO S.A.",
                 "alias" => "MD",
                 "logo" => "logo.png",
                 "fono" => "2222222",
