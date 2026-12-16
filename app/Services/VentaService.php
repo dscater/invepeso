@@ -318,7 +318,7 @@ class VentaService
                 $producto,
                 $venta_detalle->cantidad,
                 $venta_detalle->precio_final,
-                "SALIDA POR VENTA",
+                "SALIDA POR VENTA - " . $venta->codigo_venta,
                 "VentaDetalle",
                 $venta_detalle->id
             );
@@ -358,47 +358,86 @@ class VentaService
      */
     public function actualizar(array $datos, Venta $venta): Venta
     {
+        // OBTENER VENTA ACTUAL Y BLOQUEAR PARA EVITAR MODIFICACIONES SIMULTÁNEAS
+        $venta = Venta::whereKey($venta->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
         $old_venta = clone $venta;
-        $old_venta = $old_venta->loadMissing(["venta_detalles"]);
+
+        // OBTENER DETALLES ANTERIORES
+        $old_detalles = VentaDetalle::where("venta_id", $venta->id)
+            ->lockForUpdate()
+            ->get();
+
+        // CONSERVAR UNA COPIA DE LOS DETALLES PARA EL HISTORIAL
+        $old_venta->setRelation(
+            "venta_detalles",
+            $old_detalles->map(fn($detalle) => clone $detalle)
+        );
+
+        // DETALLES ACTUALES INDEXADOS POR ID
+        $detalles_actuales = $old_detalles->keyBy("id");
 
         $almacen = Almacen::findOrFail($datos["almacen_id"]);
         $cliente = Cliente::findOrFail($datos["cliente_id"]);
 
-        $tipo_pago = '';
-        if ((float)$datos["cancelado_efectivo"] > 0) {
-            $tipo_pago = 'EFECTIVO';
-        }
-        if ((float)$datos["cancelado_qr"] > 0) {
-            $tipo_pago = 'QR';
-        }
-        if ((float)$datos["cancelado_efectivo"] > 0 && (float)$datos["cancelado_qr"] > 0) {
-            $tipo_pago = 'EFECTIVO-QR';
+        // VERIFICAR CAMBIO DE ALMACÉN
+        $cambio_almacen =
+            (int) $old_venta->almacen_id !== (int) $almacen->id ||
+            (int) $old_venta->sucursal_id !== (int) $almacen->sucursal_id;
+
+        // CALCULAR TIPO DE PAGO
+        $cancelado_efectivo = (float) ($datos["cancelado_efectivo"] ?? 0);
+        $cancelado_qr = (float) ($datos["cancelado_qr"] ?? 0);
+
+        $total_cancelado = $cancelado_efectivo + $cancelado_qr;
+
+        $tipo_pago = NULL;
+
+        if ($cancelado_efectivo > 0 && $cancelado_qr > 0) {
+            $tipo_pago = "EFECTIVO-QR";
+        } elseif ($cancelado_efectivo > 0) {
+            $tipo_pago = "EFECTIVO";
+        } elseif ($cancelado_qr > 0) {
+            $tipo_pago = "QR";
         }
 
-        $total_cancelado = (float)($datos["cancelado_efectivo"] ?? 0) + (float)($datos["cancelado_qr"] ?? 0);
+        // VERIFICAR COBROS POR VENTA
+        if ($old_venta->tipo_venta == "CRÉDITO") {
 
-        // verificar cobros por venta
-        if ($old_venta->tipo_venta == 'CRÉDITO') {
             $cobros = VentaCobro::where("venta_id", $venta->id)->count();
+
             if ($cobros > 0) {
-                throw new Exception("No se puede eliminar la venta $venta->codigo_venta; porque tiene $cobros registrados");
+                throw new Exception(
+                    "No se puede modificar la venta $venta->codigo_venta porque tiene $cobros cobros registrados."
+                );
             }
         }
 
-        if ($datos["tipo_venta"] == 'AL CONTADO') {
-            if ((float)$datos["total"] != (float)$total_cancelado || $datos["saldo"] > 0) {
-                throw new Exception("El monto cancelado en venta AL CONTADO debe ser igual al total y el saldo debe ser 0");
+        // VALIDACIONES PARA VENTAS AL CONTADO
+        if (mb_strtoupper($datos["tipo_venta"]) == "AL CONTADO") {
+
+            if (
+                round((float) $datos["total"], 2) != round($total_cancelado, 2) ||
+                (float) $datos["saldo"] > 0
+            ) {
+                throw new Exception(
+                    "El monto cancelado en venta AL CONTADO debe ser igual al total y el saldo debe ser 0."
+                );
             }
 
-            if (!$datos["cancelado_efectivo"] && !$datos["cancelado_qr"]) {
-                throw new Exception("No puedes dejar vacíos los campos EFECTIVO y QR");
-            }
-
-            if ((float)$datos["cancelado_efectivo"] <= 0 && (float)$datos["cancelado_qr"] <= 0) {
-                throw new Exception("No puedes registrar EFECTIVO y QR con un valor menor o igual a 0");
+            if ($cancelado_efectivo <= 0 && $cancelado_qr <= 0) {
+                throw new Exception(
+                    "No puedes registrar EFECTIVO y QR con un valor menor o igual a 0."
+                );
             }
         }
 
+        // FECHA Y HORA
+        $fecha_actual = Carbon::now("America/La_Paz");
+
+        // DATOS DE LA VENTA
         $datos_update = [
             "sucursal_id" => $almacen->sucursal_id,
             "almacen_id" => $almacen->id,
@@ -406,34 +445,53 @@ class VentaService
             "tipo_documento_id" => $cliente->tipo_documento_id,
             "nit_ci" => $cliente->full_ci,
             "tipo_venta" => mb_strtoupper($datos["tipo_venta"]),
-            "tipo_pago" => $tipo_pago ?? NULL,
+            "tipo_pago" => $tipo_pago,
             "subtotal" => $datos["subtotal"],
             "descuento" => $datos["descuento"] ?? 0,
             "porcentaje_descuento" => $datos["porcentaje_descuento"] ?? 0,
             "total" => $datos["total"],
-            "cancelado_efectivo" => $datos["cancelado_efectivo"],
-            "cancelado_qr" => $datos["cancelado_qr"],
+            "cancelado_efectivo" => $cancelado_efectivo,
+            "cancelado_qr" => $cancelado_qr,
             "total_cancelado" => $total_cancelado,
             "saldo" => $datos["saldo"],
-            "fecha" => $datos["fecha"] ?? date("Y-m-d"),
-            "hora" => $datos["hora"] ?? date("H:i:s"),
+            "fecha" => $datos["fecha"] ?? $fecha_actual->format("Y-m-d"),
+            "hora" => $datos["hora"] ?? $fecha_actual->format("H:i:s"),
+            "codigo_venta" => !empty($datos["codigo_venta"])
+                ? $datos["codigo_venta"]
+                : "V" . $venta->id,
         ];
-        if ($datos["codigo_venta"]) {
-            $datos_update["codigo_venta"] = $datos["codigo_venta"];
-        } else {
-            $datos_update["codigo_venta"] = "V" . $venta->id;
-        }
-
-        if ($datos["fecha"]) {
-            $datos_update["fecha"] = $datos["fecha"];
-        }
-        if ($datos["hora"]) {
-            $datos_update["hora"] = $datos["hora"];
-        }
 
         $venta->update($datos_update);
 
+        // OBTENER LOS PRODUCTOS NECESARIOS EN UNA SOLA CONSULTA
+        $ids_productos = collect($datos["venta_detalles"])
+            ->pluck("producto_id")
+            ->merge($old_detalles->pluck("producto_id"))
+            ->unique()
+            ->values();
+
+        $productos = Producto::whereIn("id", $ids_productos)
+            ->get()
+            ->keyBy("id");
+
+        // IDENTIFICAR LOS DETALLES RECIBIDOS
+        $ids_detalles_recibidos = collect($datos["venta_detalles"])
+            ->filter(fn($item) => (int) $item["id"] > 0)
+            ->pluck("id")
+            ->map(fn($id) => (int) $id);
+
+        // PROCESAR DETALLES
         foreach ($datos["venta_detalles"] as $item) {
+
+            $producto = $productos->get($item["producto_id"]);
+
+            if (!$producto) {
+                throw new Exception(
+                    "No se encontró el producto con ID " . $item["producto_id"]
+                );
+            }
+
+            // DATOS DEL DETALLE
             $datos_venta_detalle = [
                 "venta_id" => $venta->id,
                 "producto_id" => $item["producto_id"],
@@ -448,16 +506,27 @@ class VentaService
                 "total_uni" => $item["total_uni"],
             ];
 
-            $producto = Producto::findOrFail($item["producto_id"]);
-            if ($item["id"] == 0) {
-                // CREAR
-                $venta_detalle = VentaDetalle::create($datos_venta_detalle);
+            // ==========================================
+            // CREAR NUEVO DETALLE
+            // ==========================================
+            if ((int) $item["id"] == 0) {
+
                 // VERIFICAR STOCK
-                $verifica_stock = $this->producto_service->verificaStockCantidad($venta->sucursal_id, $venta->almacen_id, $producto->id, $item["cantidad"]);
+                $verifica_stock = $this->producto_service->verificaStockCantidad(
+                    $venta->sucursal_id,
+                    $venta->almacen_id,
+                    $producto->id,
+                    $item["cantidad"]
+                );
 
                 if (!$verifica_stock[0]) {
-                    throw new Exception("Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]");
+                    throw new Exception(
+                        "Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]"
+                    );
                 }
+
+                // CREAR DETALLE
+                $venta_detalle = VentaDetalle::create($datos_venta_detalle);
 
                 // REGISTRAR EGRESO STOCK
                 $this->kardex_producto_service->registrarMovimiento(
@@ -469,31 +538,131 @@ class VentaService
                     $producto,
                     $venta_detalle->cantidad,
                     $venta_detalle->precio_final,
-                    "SALIDA POR VENTA",
+                    "SALIDA POR VENTA - " . $venta->codigo_venta,
                     "VentaDetalle",
                     $venta_detalle->id
                 );
             } else {
-                $venta_detalle = VentaDetalle::findOrFail($item["id"]);
-                if ($item["cantidad"] != $item["cantidad_aux"]) {
-                    // REGISTRAR INGRESO STOCK POR MODIFICACIÓN $old_venta
+
+                // OBTENER DETALLE ANTERIOR DE ESTA VENTA
+                $venta_detalle = $detalles_actuales->get((int) $item["id"]);
+
+                if (!$venta_detalle) {
+                    throw new Exception(
+                        "El detalle de venta con ID {$item["id"]} no pertenece a esta venta."
+                    );
+                }
+
+                // COMPARAR CANTIDAD CON EL VALOR AUXILIAR DEL FRONTEND
+                $cantidad_aux = (float) (
+                    $item["cantidad_aux"] ?? $venta_detalle->cantidad
+                );
+
+                $cantidad_cambio_aux =
+                    (float) $item["cantidad"] != $cantidad_aux;
+
+                // COMPARAR TAMBIÉN CONTRA EL VALOR REAL DE BASE DE DATOS
+                $cantidad_cambio_real =
+                    (float) $item["cantidad"] != (float) $venta_detalle->cantidad;
+
+                // LA BASE DE DATOS ES LA REFERENCIA PARA EL KARDEX
+                $cantidad_cambio = $cantidad_cambio_aux || $cantidad_cambio_real;
+
+                // COMPARAR PRODUCTO
+                $producto_cambio =
+                    (int) $item["producto_id"] != (int) $venta_detalle->producto_id;
+
+                // COMPARAR PRECIO CON EL VALOR AUXILIAR
+                $precio_aux = (float) (
+                    $item["precio_aux"] ?? $venta_detalle->precio
+                );
+
+                $precio_cambio =
+                    (float) $item["precio"] != $precio_aux;
+
+                // VERIFICAR SI CAMBIÓ EL ALMACÉN
+                $cambio_ubicacion = $cambio_almacen;
+
+                // DETERMINAR SI EXISTE ALGÚN CAMBIO QUE AFECTE AL STOCK
+                $cambio_stock =
+                    $cantidad_cambio ||
+                    $producto_cambio ||
+                    $cambio_ubicacion;
+
+                // SI CAMBIÓ EL STOCK, REVERTIR EL MOVIMIENTO ANTERIOR
+                if ($cambio_stock) {
+
+                    // PRODUCTO ANTERIOR
+                    $producto_anterior = $productos->get(
+                        $venta_detalle->producto_id
+                    );
+
+                    if (!$producto_anterior) {
+                        throw new Exception(
+                            "No se encontró el producto anterior del detalle de venta."
+                        );
+                    }
+
+                    // REGISTRAR INGRESO STOCK EN EL ALMACÉN ANTERIOR
                     $this->kardex_producto_service->registrarMovimiento(
                         $old_venta->sucursal_id,
                         $old_venta->almacen_id,
                         "VENTA DE PRODUCTO",
                         "INGRESO",
                         NULL,
-                        $producto,
+                        $producto_anterior,
                         $venta_detalle->cantidad,
                         $venta_detalle->precio_final,
-                        "INGRESO POR MODIFICACIÓN DE VENTA",
+                        "INGRESO POR MODIFICACIÓN DE VENTA - " . $venta->codigo_venta,
                         "VentaDetalle",
-                        $venta_detalle->id,
+                        $venta_detalle->id
                     );
 
-                    $venta_detalle->update($datos_venta_detalle);
+                    // VERIFICAR STOCK EN EL NUEVO ALMACÉN
+                    $verifica_stock = $this->producto_service->verificaStockCantidad(
+                        $venta->sucursal_id,
+                        $venta->almacen_id,
+                        $producto->id,
+                        $item["cantidad"]
+                    );
 
-                    // REGISTRAR EGRESO STOCK
+                    if (!$verifica_stock[0]) {
+                        throw new Exception(
+                            "Stock insuficiente para el producto $producto->nombre. Disponible: $verifica_stock[1]"
+                        );
+                    }
+                }
+
+                // COMPROBAR CAMBIOS EN LOS DATOS DEL DETALLE
+                // EL PRECIO PUEDE CAMBIAR SIN GENERAR MOVIMIENTOS DE KARDEX
+                $otros_datos_cambiaron = false;
+
+                foreach ($datos_venta_detalle as $campo => $valor) {
+
+                    if ($campo == "venta_id") {
+                        continue;
+                    }
+
+                    if (
+                        (string) $venta_detalle->$campo !== (string) $valor
+                    ) {
+                        $otros_datos_cambiaron = true;
+                        break;
+                    }
+                }
+
+                // ACTUALIZAR DETALLE SI EXISTEN CAMBIOS
+                if (
+                    $cambio_stock ||
+                    $precio_cambio ||
+                    $otros_datos_cambiaron
+                ) {
+                    $venta_detalle->update($datos_venta_detalle);
+                }
+
+                // SI CAMBIÓ EL STOCK, REGISTRAR EL NUEVO EGRESO
+                if ($cambio_stock) {
+
                     $this->kardex_producto_service->registrarMovimiento(
                         $venta->sucursal_id,
                         $venta->almacen_id,
@@ -503,7 +672,7 @@ class VentaService
                         $producto,
                         $venta_detalle->cantidad,
                         $venta_detalle->precio_final,
-                        "SALIDA POR VENTA",
+                        "SALIDA POR VENTA - " . $venta->codigo_venta,
                         "VentaDetalle",
                         $venta_detalle->id
                     );
@@ -511,10 +680,34 @@ class VentaService
             }
         }
 
-        // ELIMINADOS
-        if (isset($datos["eliminados"])) {
+        // ==========================================
+        // PROCESAR DETALLES ELIMINADOS
+        // ==========================================
+        if (!empty($datos["eliminados"])) {
+
             foreach ($datos["eliminados"] as $id) {
-                $venta_detalle = VentaDetalle::findOrFail($id);
+
+                // EVITAR ELIMINAR UN DETALLE QUE TAMBIÉN FUE ENVIADO
+                if ($ids_detalles_recibidos->contains((int) $id)) {
+                    continue;
+                }
+
+                $venta_detalle = $detalles_actuales->get((int) $id);
+
+                if (!$venta_detalle) {
+                    throw new Exception(
+                        "El detalle de venta con ID $id no pertenece a esta venta."
+                    );
+                }
+
+                $producto = $productos->get($venta_detalle->producto_id);
+
+                if (!$producto) {
+                    throw new Exception(
+                        "No se encontró el producto del detalle eliminado."
+                    );
+                }
+
                 // REGISTRAR INGRESO STOCK POR ELIMINACIÓN
                 $this->kardex_producto_service->registrarMovimiento(
                     $old_venta->sucursal_id,
@@ -525,31 +718,43 @@ class VentaService
                     $producto,
                     $venta_detalle->cantidad,
                     $venta_detalle->precio_final,
-                    "INGRESO POR MODIFICACIÓN DE VENTA",
+                    "INGRESO POR ELIMINACIÓN DE VENTA - " . $venta->codigo_venta,
                     "VentaDetalle",
-                    $venta_detalle->id,
+                    $venta_detalle->id
                 );
-                // $venta_detalle->status = 0;
+
+                // ELIMINAR DETALLE
                 $venta_detalle->delete();
             }
         }
 
-        // SI TIENE MOVIMIENTO DE CAJA ELIMINARLO Y REGISTRAR CON LOS NUEVOS DATOS
-        $movimiento_caja = MovimientoCaja::where("sucursal_id", $old_venta->sucursal_id)
+        // ==========================================
+        // ACTUALIZAR MOVIMIENTO DE CAJA
+        // ==========================================
+
+        // BUSCAR MOVIMIENTO ANTERIOR
+        $movimiento_caja = MovimientoCaja::where(
+            "sucursal_id",
+            $old_venta->sucursal_id
+        )
             ->where("almacen_id", $old_venta->almacen_id)
             ->where("tipo", "VENTA")
             ->where("modulo", "Venta")
             ->where("registro_id", $venta->id)
-            ->get()->first();
+            ->where("status", 1)
+            ->first();
 
+        // ANULAR MOVIMIENTO ANTERIOR
         if ($movimiento_caja) {
-            $movimiento_caja->status = 0;
-            $movimiento_caja->save();
+            $movimiento_caja->update([
+                "status" => 0,
+            ]);
         }
 
-        // MOVIMIENTO CAJA
-        if ((float)$total_cancelado > 0) {
-            $movimiento_caja = [
+        // REGISTRAR NUEVO MOVIMIENTO DE CAJA
+        if ($total_cancelado > 0) {
+
+            $datos_movimiento = [
                 "sucursal_id" => $venta->sucursal_id,
                 "almacen_id" => $venta->almacen_id,
                 "tipo" => "VENTA",
@@ -563,11 +768,19 @@ class VentaService
                 "fecha" => $venta->fecha,
                 "hora" => $venta->hora,
             ];
-            $this->movimiento_caja_service->crear($movimiento_caja);
+
+            $this->movimiento_caja_service->crear($datos_movimiento);
         }
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "MODIFICACIÓN", "ACTUALIZÓ UNA VENTA", $old_venta, $venta->withoutRelations(), ["venta_detalles"]);
+        // REGISTRAR ACCIÓN
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "MODIFICACIÓN",
+            "ACTUALIZÓ UNA VENTA",
+            $old_venta,
+            $venta->withoutRelations(),
+            ["venta_detalles"]
+        );
 
         return $venta;
     }
@@ -605,7 +818,7 @@ class VentaService
                 $producto,
                 $venta_detalle->cantidad,
                 $venta_detalle->precio_final,
-                "EGRESO POR RESTAURACIÓN DE VENTA",
+                "EGRESO POR RESTAURACIÓN DE VENTA - " . $venta->codigo_venta,
                 "VentaDetalle",
                 $venta_detalle->id,
             );
@@ -657,12 +870,12 @@ class VentaService
                 $old_venta->sucursal_id,
                 $old_venta->almacen_id,
                 "VENTA DE PRODUCTO",
-                "INGRESO",
+                "EGRESO",
                 NULL,
                 $producto,
                 $venta_detalle->cantidad,
                 $venta_detalle->precio_final,
-                "INGRESO POR ELIMINACIÓN DE VENTA",
+                "EGRESO POR ELIMINACIÓN DE VENTA - " . $venta->codigo_venta,
                 "VentaDetalle",
                 $venta_detalle->id,
             );

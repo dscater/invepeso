@@ -187,7 +187,7 @@ class IngresoProductoService
             //     $producto,
             //     $ingreso_detalle->cantidad,
             //     $ingreso_detalle->costo,
-            //     $ingreso_producto->descripcion,
+            //     $ingreso_producto->descripcion. ' - ' . $ingreso_producto->codigo,
             //     "IngresoDetalle",
             //     $ingreso_detalle->id
             // );
@@ -304,7 +304,7 @@ class IngresoProductoService
                     $producto,
                     $ingreso_recepcion->cantidad,
                     $ingreso_detalle->costo,
-                    $ingreso_producto->tipo_ingreso->nombre,
+                    $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
                     "IngresoRecepcion",
                     $ingreso_recepcion->id
                 );
@@ -387,7 +387,7 @@ class IngresoProductoService
                     $producto,
                     $ingreso_recepcion->cantidad,
                     $ingreso_detalle->costo,
-                    $ingreso_producto->tipo_ingreso->nombre,
+                    $ingreso_producto->tipo_ingreso->nombre . ' (Faltante) - ' . $ingreso_producto->codigo,
                     "IngresoRecepcion",
                     $ingreso_recepcion->id
                 );
@@ -507,7 +507,7 @@ class IngresoProductoService
                     $producto,
                     $old_detalle->cantidad,
                     $old_detalle->costo,
-                    "EGRESO POR MODIFICACIÓN DE INGRESO",
+                    "EGRESO POR MODIFICACIÓN DE INGRESO - " . $ingreso_producto->codigo,
                     "IngresoDetalle",
                     $old_detalle->id
                 );
@@ -545,7 +545,7 @@ class IngresoProductoService
                     $producto,
                     $ingreso_detalle->cantidad,
                     $ingreso_detalle->costo,
-                    $ingreso_producto->descripcion,
+                    $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
                     "IngresoDetalle",
                     $ingreso_detalle->id
                 );
@@ -584,7 +584,7 @@ class IngresoProductoService
                         $producto,
                         $ingreso_detalle->cantidad,
                         $ingreso_detalle->costo,
-                        $ingreso_producto->descripcion,
+                        $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
                         "IngresoDetalle",
                         $ingreso_detalle->id
                     );
@@ -627,7 +627,7 @@ class IngresoProductoService
                             $producto_anterior,
                             $ingreso_detalle->cantidad,
                             $ingreso_detalle->costo,
-                            "EGRESO POR MODIFICACIÓN DE INGRESO",
+                            "EGRESO POR MODIFICACIÓN DE INGRESO - " . $ingreso_producto->codigo,
                             "IngresoDetalle",
                             $ingreso_detalle->id
                         );
@@ -656,7 +656,7 @@ class IngresoProductoService
                             $producto_nuevo,
                             $ingreso_detalle->cantidad,
                             $ingreso_detalle->costo,
-                            $ingreso_producto->descripcion,
+                            $ingreso_producto->tipo_ingreso->nombre . ' - ' . $ingreso_producto->codigo,
                             "IngresoDetalle",
                             $ingreso_detalle->id
                         );
@@ -702,7 +702,7 @@ class IngresoProductoService
                         $producto,
                         $ingreso_detalle->cantidad,
                         $ingreso_detalle->costo,
-                        "EGRESO POR ELIMINACIÓN DE INGRESO",
+                        "EGRESO POR ELIMINACIÓN DE INGRESO - " . $ingreso_producto->codigo,
                         "IngresoDetalle",
                         $ingreso_detalle->id
                     );
@@ -780,7 +780,7 @@ class IngresoProductoService
             //     $producto,
             //     $ingreso_detalle->cantidad,
             //     $ingreso_detalle->costo,
-            //     "Egreso por eliminación de Ingreso/Compra de Producto",
+            //     "Egreso por eliminación de Ingreso/Compra de Producto - " . $ingreso_producto->codigo,
             //     "IngresoDetalle",
             //     $ingreso_detalle->id
             // );

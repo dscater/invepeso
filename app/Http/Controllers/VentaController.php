@@ -382,7 +382,7 @@ class VentaController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('venta_' . $venta->codigo_venta . '.pdf');
+        return $pdf->stream('venta_' . $venta->id . '.pdf');
     }
 
     public function pdf_rollo(Venta $venta)
@@ -420,7 +420,7 @@ class VentaController extends Controller
         $pdf->setPaper([0, 0, $ancho, $alto], 'portrait');
 
         return $pdf->stream(
-            'venta_rollo_' . $venta->codigo_venta . '.pdf'
+            'venta_rollo_' . $venta->id . '.pdf'
         );
     }
 

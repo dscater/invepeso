@@ -574,7 +574,11 @@ onMounted(() => {
         cargarProductos();
         buscarClientes(form.cliente.nombre);
         form.venta_detalles = form.venta_detalles.map((elem) => {
-            return { ...elem, cantidad_aux: elem.cantidad };
+            return {
+                ...elem,
+                cantidad_aux: elem.cantidad,
+                precio_aux: elem.precio,
+            };
         });
     }
 });
