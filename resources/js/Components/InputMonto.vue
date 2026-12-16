@@ -17,7 +17,7 @@ const props = defineProps({
         default: false,
     },
     min: {
-        type: Number,
+        type: [Number, String],
         default: 0,
     },
 });
@@ -36,9 +36,7 @@ const limpiarNumero = (valor) => {
 };
 
 const formatear = (valor) => {
-    const numero = limpiarNumero(valor);
-
-    return numero.toLocaleString("en-US", {
+    return limpiarNumero(valor).toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });
@@ -57,7 +55,6 @@ watch(
 const actualizarValor = (event) => {
     let valor = event.target.value;
 
-    // Permitir únicamente números y un punto decimal.
     valor = valor.replace(/[^0-9.]/g, "");
 
     const partes = valor.split(".");
@@ -83,10 +80,7 @@ const actualizarValor = (event) => {
 const enfocar = (event) => {
     enfocado.value = true;
 
-    // Quitar los separadores para editar.
-    const numero = limpiarNumero(model.value);
-
-    valorVisible.value = String(numero);
+    valorVisible.value = String(limpiarNumero(model.value));
 
     requestAnimationFrame(() => {
         event.target.select();
@@ -94,15 +88,17 @@ const enfocar = (event) => {
 };
 
 const salir = () => {
+    let numero = limpiarNumero(valorVisible.value);
+
+    numero = Math.max(numero, Number(props.min));
+
+    numero = Number(numero.toFixed(2));
+
+    model.value = numero;
+
+    valorVisible.value = formatear(numero);
+
     enfocado.value = false;
-
-    let numero = limpiarNumero(model.value);
-
-    // Aplicar el mínimo permitido.
-    numero = Math.max(numero, props.min);
-
-    model.value = Number(numero.toFixed(2));
-    valorVisible.value = formatear(model.value);
 };
 </script>
 

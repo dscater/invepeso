@@ -1421,7 +1421,6 @@ onMounted(() => {
                                             Bs.
                                         </span>
                                         <InputMonto
-                                            type="number"
                                             class="form-control text-end"
                                             min="0"
                                             step="0.01"
@@ -1448,7 +1447,6 @@ onMounted(() => {
                                             Bs.
                                         </span>
                                         <InputMonto
-                                            type="number"
                                             class="form-control text-end"
                                             min="0"
                                             step="0.01"
