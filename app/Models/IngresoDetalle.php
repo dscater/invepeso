@@ -15,7 +15,7 @@ class IngresoDetalle extends Model
         "faltantes",
         "repuesto",
         "observacion",
-        "cantidad_fisica",
+        "cantidad_fisica", // Cantidad que ingresa al stock existente del lote
         "costo",
         "subtotal",
         "estado_ingreso", //PENDIENTE, VERIFICADO

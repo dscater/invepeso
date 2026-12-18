@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 16-12-2026 a las 01:28:25
+-- Tiempo de generación: 18-12-2026 a las 14:19:55
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -490,7 +490,8 @@ INSERT INTO `modulos` (`id`, `modulo`, `nombre`, `accion`, `descripcion`, `creat
 (113, 'Reportes', 'reportes.compras_credito', 'REPORTE DE COMPRAS A CRÉDITO', 'GENERAR REPORTE DE COMPRAS A CRÉDITO', '2026-10-25 13:55:49', '2026-10-25 13:55:49'),
 (114, 'Reportes', 'reportes.cobro_creditos', 'REPORTE DE COBROS REALIZADOS POR VENTAS A CRÉDITO', 'GENERAR REPORTE DE COBROS REALIZADOS POR VENTAS A CRÉDITO', '2026-10-25 13:55:49', '2026-10-25 13:55:49'),
 (115, 'Reportes', 'reportes.ventas_creditos', 'REPORTE DE VENTAS A CRÉDITO', 'GENERAR REPORTE DE VENTAS A CRÉDITO', '2026-10-25 13:55:49', '2026-10-25 13:55:49'),
-(116, 'Reportes', 'reportes.movimiento_cajas', 'REPORTE DE MOVIMIENTOS DE CAJA', 'GENERAR REPORTE DE LOS MOVIMIENTOS DE CAJA', '2026-10-25 13:55:49', '2026-10-25 13:55:49');
+(116, 'Reportes', 'reportes.movimiento_cajas', 'REPORTE DE MOVIMIENTOS DE CAJA', 'GENERAR REPORTE DE LOS MOVIMIENTOS DE CAJA', '2026-10-25 13:55:49', '2026-10-25 13:55:49'),
+(117, 'Gestión de Inventario de Productos', 'kardex_productos.index', 'VER', 'VER MOVIMIENTO DIARIO DE PRODUCTOS', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1495,7 +1496,7 @@ ALTER TABLE `migrations`
 -- AUTO_INCREMENT de la tabla `modulos`
 --
 ALTER TABLE `modulos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=117;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=118;
 
 --
 -- AUTO_INCREMENT de la tabla `movimiento_cajas`

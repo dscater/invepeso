@@ -444,6 +444,13 @@ class ModuloTableSeeder extends Seeder
         // INGRESO DE PRODUCTOS
         Modulo::create([
             "modulo" => "Gestión de Inventario de Productos",
+            "nombre" => "kardex_productos.index",
+            "accion" => "VER",
+            "descripcion" => "VER MOVIMIENTO DIARIO DE PRODUCTOS"
+        ]);
+
+        Modulo::create([
+            "modulo" => "Gestión de Inventario de Productos",
             "nombre" => "ingreso_productos.index",
             "accion" => "VER",
             "descripcion" => "VER EL HISTORIAL DE COMPRAS"
