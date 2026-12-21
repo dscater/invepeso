@@ -21,12 +21,12 @@ return new class extends Migration
             $table->string("modulo")->nullable();
             $table->unsignedBigInteger("producto_id");
             $table->text("detalle");
-            $table->decimal("precio", 24, 2)->nullable();
+            $table->decimal("precio", 24, 2)->nullable(); // VENTA: precio_final_venta, INGRESOPRODUCTO: costo
             $table->string("tipo_is");
             $table->double("cantidad_ingreso", 8, 2)->nullable();
             $table->double("cantidad_salida", 8, 2)->nullable();
             $table->double("cantidad_saldo", 8, 2);
-            $table->decimal("cu", 24, 2);
+            $table->decimal("cu", 24, 2); // costo del producto - PROMEDIO PONDERADO
             $table->decimal("monto_ingreso", 24, 2)->nullable();
             $table->decimal("monto_salida", 24, 2)->nullable();
             $table->decimal("monto_saldo", 24, 2);

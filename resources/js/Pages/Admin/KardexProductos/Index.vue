@@ -1,7 +1,14 @@
 <script setup>
 import Content from "@/Components/Content.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
-import { ref, computed, onBeforeUnmount, watch } from "vue";
+import {
+    ref,
+    computed,
+    onBeforeUnmount,
+    watch,
+    onMounted,
+    onUnmounted,
+} from "vue";
 import { useDate } from "@/composables/useDate";
 import { useFormater } from "@/composables/useFormater";
 import axios from "axios";
@@ -66,6 +73,104 @@ const props = defineProps({
 });
 
 // =============================================
+// COLUMNAS DE MOVIMIENTOS
+// =============================================
+
+const columnasDisponibles = [
+    { key: "fecha", label: "Fecha", visible: true },
+    { key: "usuario", label: "Usuario", visible: true },
+    { key: "almacen", label: "Almacén", visible: true },
+    { key: "codigo", label: "Código", visible: true },
+    { key: "producto", label: "Producto", visible: true },
+    { key: "tipo_registro", label: "Tipo de movimiento", visible: true },
+    { key: "detalle", label: "Documento / Detalle", visible: true },
+    { key: "cantidad_ingreso", label: "Ingreso", visible: true },
+    { key: "cantidad_salida", label: "Salida", visible: true },
+    { key: "cantidad_saldo", label: "Saldo", visible: true },
+    { key: "precio", label: "Precio unitario", visible: true },
+    { key: "cu", label: "Costo unitario", visible: true },
+    { key: "costo_salida", label: "Costo total", visible: true },
+    { key: "monto_ingreso", label: "Monto ingreso", visible: true },
+    { key: "monto_salida", label: "Monto salida", visible: true },
+    { key: "ganancia_bruta", label: "Ganancia bruta", visible: true },
+];
+
+const columnasSeleccionadas = ref(
+    columnasDisponibles.map((columna) => columna.key),
+);
+
+const columnasVisibles = computed(() =>
+    columnasDisponibles.filter((columna) =>
+        columnasSeleccionadas.value.includes(columna.key),
+    ),
+);
+
+const alternarColumna = (key) => {
+    if (columnasSeleccionadas.value.includes(key)) {
+        columnasSeleccionadas.value = columnasSeleccionadas.value.filter(
+            (item) => item !== key,
+        );
+    } else {
+        columnasSeleccionadas.value = [...columnasSeleccionadas.value, key];
+    }
+};
+
+const seleccionarTodasColumnas = () => {
+    columnasSeleccionadas.value = columnasDisponibles.map(
+        (columna) => columna.key,
+    );
+};
+
+const seleccionarColumnasPredeterminadas = () => {
+    columnasSeleccionadas.value = [
+        "fecha",
+        "usuario",
+        "almacen",
+        "codigo",
+        "producto",
+        "tipo_registro",
+        "detalle",
+        "cantidad_ingreso",
+        "cantidad_salida",
+        "cantidad_saldo",
+        "cu",
+        "precio",
+        "costo_salida",
+        "monto_ingreso",
+        "monto_salida",
+        "ganancia_bruta",
+    ];
+};
+// Obtener el valor de una columna
+const obtenerValorColumna = (item, key) => {
+    const valores = {
+        fecha: formatoFecha(item.fecha),
+        usuario: nombreUsuario(item),
+        almacen:
+            [item.almacen?.nombre, item.sucursal?.nombre]
+                .filter(Boolean)
+                .join(" - ") || "-",
+        codigo: item.producto?.codigo ?? "-",
+        producto: item.producto?.nombre ?? "-",
+        tipo_registro: item.tipo_registro ?? "-",
+        detalle: item.detalle ?? "-",
+        cantidad_ingreso: getFormatoMoneda(item.cantidad_ingreso),
+        cantidad_salida: getFormatoMoneda(item.cantidad_salida),
+        cantidad_saldo: getFormatoMoneda(item.cantidad_saldo),
+
+        cu: getFormatoMoneda(item.cu),
+        precio: getFormatoMoneda(item.precio),
+        costo_salida: getFormatoMoneda(item.costo_salida),
+
+        monto_ingreso: getFormatoMoneda(item.monto_ingreso),
+        monto_salida: getFormatoMoneda(item.monto_salida),
+        ganancia_bruta: getFormatoMoneda(item.ganancia_bruta),
+    };
+
+    return valores[key] ?? "-";
+};
+
+// =============================================
 // FECHAS
 // =============================================
 
@@ -89,20 +194,6 @@ const multiSearch = ref({
     fecha_fin: props.fecha_fin ?? getFechaAtual(),
     user_id: props.user_id ?? "",
 });
-// const multiSearch = ref({
-//     search: "",
-//     almacen_id: props.almacen_id ?? "",
-//     producto_id: props.producto_id ?? "",
-//     fecha_ini:
-//         props.fecha_ini && props.fecha_ini != ""
-//             ? props.fecha_ini
-//             : getFechaAtual(),
-//     fecha_fin:
-//         props.fecha_fin && props.fecha_fin != ""
-//             ? props.fecha_fin
-//             : getFechaAtual(),
-//     user_id: props.user_id ?? "",
-// });
 
 const cargando = ref(false);
 
@@ -200,12 +291,12 @@ const buscarMovimiento = () => {
 // Limpiar filtros
 const limpiarFiltros = () => {
     multiSearch.value = {
-        search: "",
-        almacen_id: "",
-        producto_id: "",
         fecha_ini: getFechaAtual(),
         fecha_fin: getFechaAtual(),
         user_id: "",
+        almacen_id: "",
+        producto_id: "",
+        search: "",
     };
 
     listProductos.value = [];
@@ -281,6 +372,13 @@ const montoSalidas = computed(() => {
     );
 });
 
+const costoSalidas = computed(() => {
+    return props.resumen.reduce(
+        (total, item) => total + Number(item.costo_salida ?? 0),
+        0,
+    );
+});
+
 const totalMovimientos = computed(() => {
     return props.resumen.reduce(
         (total, item) => total + Number(item.movimientos ?? 0),
@@ -288,10 +386,28 @@ const totalMovimientos = computed(() => {
     );
 });
 
+const gananciaBruta = computed(() => {
+    return props.resumen.reduce(
+        (total, item) => total + Number(item.ganancia_bruta ?? 0),
+        0,
+    );
+});
+
 const generarReporte = (formato) => {
+    if (!columnasSeleccionadas.value.length) {
+        Swal.fire(
+            "Atención",
+            "Debes seleccionar al menos una columna para generar el reporte.",
+            "warning",
+        );
+
+        return;
+    }
+
     const filtros = {
         ...multiSearch.value,
         formato,
+        columnas: columnasSeleccionadas.value,
     };
 
     const url = route("kardex_productos.reporte", filtros);
@@ -306,6 +422,18 @@ const reporteExcel = () => generarReporte("excel");
 onBeforeUnmount(() => {
     clearTimeout(temporizador);
     clearTimeout(temporizadorProductos);
+});
+
+onMounted(() => {
+    document
+        .getElementsByTagName("body")[0]
+        .classList.add("sidebar-mini", "sidebar-collapse");
+});
+
+onUnmounted(() => {
+    document
+        .getElementsByTagName("body")[0]
+        .classList.remove("sidebar-mini", "sidebar-collapse");
 });
 </script>
 
@@ -579,6 +707,32 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                 </div>
+                <div class="col-xl-3 col-sm-6">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-purple">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+
+                        <div class="summary-content">
+                            <span>Costo de inventario vendido</span>
+                            <h5>Bs. {{ getFormatoMoneda(costoSalidas) }}</h5>
+                            <small>Costo de los productos vendidos</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-sm-6">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-green">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+
+                        <div class="summary-content">
+                            <span>Ganancia bruta</span>
+                            <h5>Bs. {{ getFormatoMoneda(gananciaBruta) }}</h5>
+                            <small>Rentabilidad de ventas</small>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- RESUMEN POR MÓDULO -->
@@ -607,6 +761,8 @@ onBeforeUnmount(() => {
                                 <th class="text-end">Salidas</th>
                                 <th class="text-end">Monto ingreso</th>
                                 <th class="text-end">Monto salida</th>
+                                <th class="text-end">Costo inventario</th>
+                                <th class="text-end">Ganancia bruta</th>
                             </tr>
                         </thead>
 
@@ -614,7 +770,7 @@ onBeforeUnmount(() => {
                             <tr v-for="item in resumen" :key="item.modulo">
                                 <td>
                                     <span class="module-label">
-                                        {{ item.modulo }}
+                                        {{ item.tipo_registro }}
                                     </span>
                                 </td>
                                 <td class="text-center">
@@ -631,6 +787,12 @@ onBeforeUnmount(() => {
                                 </td>
                                 <td class="text-end">
                                     {{ getFormatoMoneda(item.monto_salida) }}
+                                </td>
+                                <td class="text-end">
+                                    {{ getFormatoMoneda(item.costo_salida) }}
+                                </td>
+                                <td class="text-end text-success fw-medium">
+                                    {{ getFormatoMoneda(item.ganancia_bruta) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -671,7 +833,86 @@ onBeforeUnmount(() => {
                             </span>
 
                             <div class="vr"></div>
+                            <div class="dropdown">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside"
+                                >
+                                    <i class="fas fa-columns me-1"></i>
+                                    Columnas
+                                    <span class="badge bg-secondary ms-1">
+                                        {{ columnasSeleccionadas.length }}
+                                    </span>
+                                </button>
 
+                                <div
+                                    class="dropdown-menu dropdown-menu-end p-3 shadow"
+                                    style="
+                                        min-width: 260px;
+                                        max-height: 400px;
+                                        overflow-y: auto;
+                                    "
+                                >
+                                    <div
+                                        class="d-flex justify-content-between align-items-center mb-2"
+                                    >
+                                        <strong class="small"
+                                            >Columnas visibles</strong
+                                        >
+
+                                        <button
+                                            type="button"
+                                            class="btn btn-link btn-sm p-0"
+                                            @click="seleccionarTodasColumnas"
+                                        >
+                                            Todas
+                                        </button>
+                                    </div>
+
+                                    <hr class="my-2" />
+
+                                    <div
+                                        v-for="columna in columnasDisponibles"
+                                        :key="columna.key"
+                                        class="form-check mb-2"
+                                    >
+                                        <input
+                                            class="form-check-input"
+                                            type="checkbox"
+                                            :id="'columna-' + columna.key"
+                                            :checked="
+                                                columnasSeleccionadas.includes(
+                                                    columna.key,
+                                                )
+                                            "
+                                            @change="
+                                                alternarColumna(columna.key)
+                                            "
+                                        />
+
+                                        <label
+                                            class="form-check-label small"
+                                            :for="'columna-' + columna.key"
+                                        >
+                                            {{ columna.label }}
+                                        </label>
+                                    </div>
+
+                                    <hr class="my-2" />
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-light btn-sm w-100"
+                                        @click="
+                                            seleccionarColumnasPredeterminadas
+                                        "
+                                    >
+                                        Restaurar columnas
+                                    </button>
+                                </div>
+                            </div>
                             <button
                                 type="button"
                                 class="btn btn-sm btn-outline-danger"
@@ -706,17 +947,13 @@ onBeforeUnmount(() => {
                         <thead>
                             <tr>
                                 <th class="ps-3">#</th>
-                                <th>Fecha</th>
-                                <th>Usuario</th>
-                                <th>Almacén</th>
-                                <th>Módulo</th>
-                                <th>Documento / Detalle</th>
-                                <th class="text-end">Ingreso</th>
-                                <th class="text-end">Salida</th>
-                                <th class="text-end">Saldo</th>
-                                <th class="text-end">Precio</th>
-                                <th class="text-end">Monto ingreso</th>
-                                <th class="text-end pe-3">Monto salida</th>
+
+                                <th
+                                    v-for="columna in columnasVisibles"
+                                    :key="columna.key"
+                                >
+                                    {{ columna.label }}
+                                </th>
                             </tr>
                         </thead>
 
@@ -730,109 +967,52 @@ onBeforeUnmount(() => {
                                         {{ (kardex.from ?? 1) + index }}
                                     </td>
 
-                                    <td>
-                                        <span class="text-dark fw-medium">
-                                            {{ formatoFecha(item.fecha) }}
-                                        </span>
-                                    </td>
+                                    <td
+                                        v-for="columna in columnasVisibles"
+                                        :key="columna.key"
+                                        :class="{
+                                            'text-end': [
+                                                'cantidad_ingreso',
+                                                'cantidad_salida',
+                                                'cantidad_saldo',
+                                                'precio',
+                                                'monto_ingreso',
+                                                'monto_salida',
+                                                'cu',
+                                                'precio',
+                                                'costo_salida',
+                                                'ganancia_bruta',
+                                            ].includes(columna.key),
 
-                                    <td>
-                                        <div
-                                            class="d-flex align-items-center gap-2"
-                                        >
-                                            <div class="user-avatar">
-                                                <i class="fas fa-user"></i>
-                                            </div>
-                                            <span
-                                                :class="
-                                                    item.user_id
-                                                        ? 'text-dark'
-                                                        : 'text-muted'
-                                                "
-                                                class="small"
-                                            >
-                                                {{ nombreUsuario(item) }}
-                                            </span>
-                                        </div>
-                                    </td>
+                                            'text-success fw-medium':
+                                                columna.key ===
+                                                'cantidad_ingreso',
 
-                                    <td class="small">
-                                        {{ item.almacen?.nombre ?? "-" }}
-
+                                            'text-danger fw-medium':
+                                                columna.key ===
+                                                'cantidad_salida',
+                                        }"
+                                    >
                                         {{
-                                            item.sucursal
-                                                ? " - " + item.sucursal.nombre
-                                                : ""
-                                        }}
-                                    </td>
-
-                                    <td>
-                                        <span class="module-label">
-                                            {{ item.modulo ?? "-" }}
-                                        </span>
-                                    </td>
-
-                                    <td class="document-cell">
-                                        <div class="text-dark fw-medium">
-                                            {{ item.detalle ?? "-" }}
-                                        </div>
-                                        <small class="text-muted">
-                                            Registro #{{ item.registro_id }}
-                                        </small>
-                                    </td>
-
-                                    <td class="text-end text-success fw-medium">
-                                        {{
-                                            getFormatoMoneda(
-                                                item.cantidad_ingreso,
+                                            obtenerValorColumna(
+                                                item,
+                                                columna.key,
                                             )
-                                        }}
-                                    </td>
-
-                                    <td class="text-end text-danger fw-medium">
-                                        {{
-                                            getFormatoMoneda(
-                                                item.cantidad_salida,
-                                            )
-                                        }}
-                                    </td>
-
-                                    <td class="text-end fw-semibold text-dark">
-                                        {{
-                                            getFormatoMoneda(
-                                                item.cantidad_saldo,
-                                            )
-                                        }}
-                                    </td>
-
-                                    <td class="text-end">
-                                        {{ getFormatoMoneda(item.precio) }}
-                                    </td>
-
-                                    <td class="text-end">
-                                        {{
-                                            getFormatoMoneda(item.monto_ingreso)
-                                        }}
-                                    </td>
-
-                                    <td class="text-end pe-3">
-                                        {{
-                                            getFormatoMoneda(item.monto_salida)
                                         }}
                                     </td>
                                 </tr>
                             </template>
 
                             <tr v-else>
-                                <td colspan="12" class="empty-state">
+                                <td
+                                    :colspan="columnasVisibles.length + 1"
+                                    class="empty-state"
+                                >
                                     <i class="far fa-folder-open"></i>
+
                                     <div class="fw-medium mt-2">
                                         No se encontraron movimientos
                                     </div>
-                                    <small>
-                                        Prueba modificando los filtros de
-                                        búsqueda.
-                                    </small>
                                 </td>
                             </tr>
                         </tbody>

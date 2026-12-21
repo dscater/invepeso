@@ -45,6 +45,7 @@ class KardexProductoService
      * @param integer $registro_id
      * @return $registro_producto
      */
+
     public function registrarMovimiento(
         int $sucursal_id,
         int $almacen_id,
@@ -56,8 +57,9 @@ class KardexProductoService
         float $precio,
         string $detalle = "",
         string $modulo = "",
-        int $registro_id = 0
+        int $registro_id = 0,
     ): ProductoSucursal {
+
         if ($cantidad <= 0) {
             throw new \InvalidArgumentException(
                 'La cantidad debe ser mayor que cero.'
@@ -67,6 +69,12 @@ class KardexProductoService
         if (!in_array($ingreso_salida, ['INGRESO', 'EGRESO'], true)) {
             throw new \InvalidArgumentException(
                 'El movimiento debe ser INGRESO o EGRESO.'
+            );
+        }
+
+        if ($precio < 0) {
+            throw new \InvalidArgumentException(
+                'El precio no puede ser negativo.'
             );
         }
 
@@ -84,15 +92,14 @@ class KardexProductoService
         $cantidadSalida = 0;
         $montoIngreso = 0;
         $montoSalida = 0;
-        $montoSaldo = 0;
+
+        $cantidadSaldo = $cantidadAnterior;
+        $montoSaldo = $montoAnterior;
+
+        // CU siempre representa el costo unitario promedio
+        // utilizado para valorar el inventario.
 
         if ($ingreso_salida === 'INGRESO') {
-            // El precio recibido representa el costo unitario de compra.
-            if ($precio < 0) {
-                throw new \InvalidArgumentException(
-                    'El costo de ingreso no puede ser negativo.'
-                );
-            }
 
             $cantidadIngreso = $cantidad;
             $montoIngreso = $cantidad * $precio;
@@ -100,11 +107,12 @@ class KardexProductoService
             $cantidadSaldo = $cantidadAnterior + $cantidadIngreso;
             $montoSaldo = $montoAnterior + $montoIngreso;
 
-            // Promedio ponderado después de la compra.
+            // Nuevo promedio ponderado.
             $cu = $cantidadSaldo > 0
                 ? $montoSaldo / $cantidadSaldo
                 : 0;
         } else {
+
             if (!$ultimo) {
                 throw new \Exception(
                     'No existen movimientos previos para registrar el egreso.'
@@ -123,7 +131,7 @@ class KardexProductoService
                 );
             }
 
-            // Costo promedio vigente ANTES de la salida.
+            // CU vigente antes de realizar la salida.
             $cu = $montoAnterior / $cantidadAnterior;
 
             $cantidadSalida = $cantidad;
@@ -132,7 +140,7 @@ class KardexProductoService
             $cantidadSaldo = $cantidadAnterior - $cantidadSalida;
             $montoSaldo = $montoAnterior - $montoSalida;
 
-            // Evitar pequeños residuos por precisión decimal.
+            // Evitar residuos por precisión decimal.
             if (abs($cantidadSaldo) < 0.000001) {
                 $cantidadSaldo = 0;
                 $montoSaldo = 0;
@@ -149,7 +157,10 @@ class KardexProductoService
             'producto_id' => $producto->id,
             'presentacion_producto_id' => null,
             'detalle' => $detalle,
-            'precio' => $ingreso_salida === 'INGRESO' ? $precio : $cu,
+
+            // Precio original enviado por el módulo.
+            'precio' => $precio,
+
             'tipo_is' => $ingreso_salida,
             'cantidad_ingreso' => $cantidadIngreso,
             'cantidad_salida' => $cantidadSalida,
@@ -157,9 +168,12 @@ class KardexProductoService
             'monto_salida' => $montoSalida,
             'cantidad_saldo' => $cantidadSaldo,
             'monto_saldo' => $montoSaldo,
+
+            // Costo promedio ponderado.
             'cu' => $cu,
+
             'fecha' => now('America/La_Paz')->toDateString(),
-            "user_id" => Auth::user()->id
+            'user_id' => Auth::id()
         ];
 
         KardexProducto::create($datosMovimiento);
@@ -180,6 +194,7 @@ class KardexProductoService
             $cantidad
         );
     }
+
 
     // REPORTE INGRESO BRUTO
 

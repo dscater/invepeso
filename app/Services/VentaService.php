@@ -911,20 +911,19 @@ class VentaService
         $old_venta = clone $venta;
         $old_venta = $old_venta->loadMissing(["venta_detalles"]);
         // verificar cobros por venta
-        $cobros = VentaCobro::where("venta_id", $venta->id)->count();
-        if ($cobros > 0) {
-            foreach ($cobros as $item) {
-                // SI TIENE MOVIMIENTO DE CAJA ELIMINARLO Y REGISTRAR CON LOS NUEVOS DATOS
-                $movimiento_caja = MovimientoCaja::where("sucursal_id", $old_venta->sucursal_id)
-                    ->where("almacen_id", $old_venta->almacen_id)
-                    ->where("tipo", "COBRO POR VENTA DE PRODUCTOS")
-                    ->where("modulo", "VentaCobro")
-                    ->where("registro_id", $item->id)
-                    ->get()->first();
+        $cobros = VentaCobro::where("venta_id", $venta->id)->get();
 
-                $movimiento_caja->delete();
-                $item->delete();
-            }
+        foreach ($cobros as $item) {
+            // SI TIENE MOVIMIENTO DE CAJA ELIMINARLO Y REGISTRAR CON LOS NUEVOS DATOS
+            $movimiento_caja = MovimientoCaja::where("sucursal_id", $old_venta->sucursal_id)
+                ->where("almacen_id", $old_venta->almacen_id)
+                ->where("tipo", "COBRO POR VENTA DE PRODUCTOS")
+                ->where("modulo", "VentaCobro")
+                ->where("registro_id", $item->id)
+                ->get()->first();
+
+            $movimiento_caja->delete();
+            $item->delete();
         }
 
         foreach ($venta->venta_detalles_todos as $venta_detalle) {

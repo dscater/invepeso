@@ -15,12 +15,12 @@ class KardexProducto extends Model
         "modulo",
         "producto_id",
         "detalle",
-        "precio",
+        "precio", // VENTA: precio_final_venta, INGRESOPRODUCTO: costo
         "tipo_is",
         "cantidad_ingreso",
         "cantidad_salida",
         "cantidad_saldo",
-        "cu",
+        "cu", // costo del producto - PROMEDIO PONDERADO
         "monto_ingreso",
         "monto_salida",
         "monto_saldo",
