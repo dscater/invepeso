@@ -14,6 +14,7 @@ use Inertia\Response as ResponseInertia;
 use App\Services\ReporteServiceTcpdf;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
@@ -22,6 +23,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class KardexProductoController extends Controller
 {
@@ -379,6 +381,7 @@ class KardexProductoController extends Controller
     }
 
 
+
     public function reporte(Request $request)
     {
         ini_set('memory_limit', '1024M');
@@ -386,7 +389,7 @@ class KardexProductoController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 1. Columnas permitidas
+    | 1. Columnas disponibles
     |--------------------------------------------------------------------------
     */
 
@@ -439,7 +442,7 @@ class KardexProductoController extends Controller
 
         $formato = $request->formato;
 
-        // Respetar exactamente el orden seleccionado por el usuario.
+        // Mantener el orden seleccionado por el usuario.
         $columnas = collect($request->input('columnas'))
             ->unique()
             ->mapWithKeys(function ($key) use ($columnasDisponibles) {
@@ -470,7 +473,24 @@ class KardexProductoController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 4. Consulta del Kardex
+    | 4. Periodo
+    |--------------------------------------------------------------------------
+    */
+
+        $periodo = 'Todos los periodos';
+
+        if ($fechaIni && $fechaFin) {
+            $periodo = $fechaIni->format('d/m/Y') . ' al ' .
+                $fechaFin->format('d/m/Y');
+        } elseif ($fechaIni) {
+            $periodo = 'Desde ' . $fechaIni->format('d/m/Y');
+        } elseif ($fechaFin) {
+            $periodo = 'Hasta ' . $fechaFin->format('d/m/Y');
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 5. Consulta del Kardex
     |--------------------------------------------------------------------------
     */
 
@@ -481,24 +501,25 @@ class KardexProductoController extends Controller
                 'sucursal',
                 'producto',
             ])
-            ->where('status', 1)->select('*')
+            ->where('status', 1)
+            ->select('kardex_productos.*')
             ->selectRaw("
-    CASE
-        WHEN tipo_is = 'EGRESO'
-            AND modulo = 'VentaDetalle'
-        THEN COALESCE(cu, 0) * COALESCE(cantidad_salida, 0)
-        ELSE 0
-    END AS costo_salida,
+            CASE
+                WHEN tipo_is = 'EGRESO'
+                    AND modulo = 'VentaDetalle'
+                THEN COALESCE(cu, 0) * COALESCE(cantidad_salida, 0)
+                ELSE 0
+            END AS costo_salida,
 
-    CASE
-        WHEN tipo_is = 'EGRESO'
-            AND modulo = 'VentaDetalle'
-        THEN (
-            COALESCE(precio, 0) - COALESCE(cu, 0)
-        ) * COALESCE(cantidad_salida, 0)
-        ELSE 0
-    END AS ganancia_bruta
-");
+            CASE
+                WHEN tipo_is = 'EGRESO'
+                    AND modulo = 'VentaDetalle'
+                THEN (
+                    COALESCE(precio, 0) - COALESCE(cu, 0)
+                ) * COALESCE(cantidad_salida, 0)
+                ELSE 0
+            END AS ganancia_bruta
+        ");
 
         if ($fechaIni) {
             $query->where('fecha', '>=', $fechaIni);
@@ -534,35 +555,23 @@ class KardexProductoController extends Controller
             ->orderBy('id')
             ->get();
 
+        /*
+    |--------------------------------------------------------------------------
+    | 6. Totales
+    |--------------------------------------------------------------------------
+    */
+
+        $totalIngresos = (float) $kardex->sum('cantidad_ingreso');
+
+        $totalSalidas = (float) $kardex->sum('cantidad_salida');
+
+        $montoIngresos = (float) $kardex->sum('monto_ingreso');
+
+        $montoSalidas = (float) $kardex->sum('monto_salida');
 
         $costoSalidas = (float) $kardex->sum('costo_salida');
 
         $gananciaBruta = (float) $kardex->sum('ganancia_bruta');
-
-        /*
-    |--------------------------------------------------------------------------
-    | 5. Datos generales y totales
-    |--------------------------------------------------------------------------
-    */
-
-        $nombreSistema = config('app.name', 'Sistema de Inventarios');
-
-        $periodo = 'Todos los periodos';
-
-        if ($fechaIni && $fechaFin) {
-            $periodo = $fechaIni->format('d/m/Y') . ' al ' .
-                $fechaFin->format('d/m/Y');
-        } elseif ($fechaIni) {
-            $periodo = 'Desde ' . $fechaIni->format('d/m/Y');
-        } elseif ($fechaFin) {
-            $periodo = 'Hasta ' . $fechaFin->format('d/m/Y');
-        }
-
-        $totalIngresos = (float) $kardex->sum('cantidad_ingreso');
-        $totalSalidas = (float) $kardex->sum('cantidad_salida');
-
-        $montoIngresos = (float) $kardex->sum('monto_ingreso');
-        $montoSalidas = (float) $kardex->sum('monto_salida');
 
         $saldoFinal = null;
 
@@ -570,26 +579,68 @@ class KardexProductoController extends Controller
             $saldoFinal = (float) ($kardex->last()?->cantidad_saldo ?? 0);
         }
 
+        /*
+    |--------------------------------------------------------------------------
+    | 7. Información general del reporte
+    |--------------------------------------------------------------------------
+    */
+
+        $configuracion = Configuracion::first();
+        $nombreSistema = $configuracion ? $configuracion->razon_social : config('app.name', 'Sistema de Inventarios');
+
+        $usuarioGenerador = Auth::user();
+
+        $generadoPor = $usuarioGenerador?->full_name
+            ?: $usuarioGenerador?->usuario
+            ?: 'USUARIO DESCONOCIDO';
+
+        $fechaGeneracion = now()->format('d/m/Y H:i:s');
+
+        // Obtener nombres de los filtros seleccionados.
+
+        $almacenSeleccionado = $almacenId
+            ? Almacen::find($almacenId)?->nombre
+            : null;
+
+        $productoSeleccionado = $productoId
+            ? Producto::find($productoId)?->nombre
+            : null;
+
+        $usuarioSeleccionado = $userId
+            ? User::find($userId)?->full_name
+            : null;
+
+        $filtrosAplicados = [
+            'PERIODO' => $periodo,
+            'ALMACÉN' => $almacenSeleccionado ?: 'Todos',
+            'PRODUCTO' => $productoSeleccionado ?: 'Todos',
+            'USUARIO DE MOVIMIENTOS' => $usuarioSeleccionado ?: 'Todos',
+            'BÚSQUEDA' => $search !== '' ? $search : 'Sin búsqueda',
+        ];
+
+        /*
+    |--------------------------------------------------------------------------
+    | 8. Funciones auxiliares
+    |--------------------------------------------------------------------------
+    */
+
         $nombreUsuario = function ($user) {
             if (!$user) {
                 return 'SIN USUARIO';
             }
 
-            return trim(
-                ($user->nombre ?? '') . ' ' .
-                    ($user->paterno ?? '') . ' ' .
-                    ($user->materno ?? '')
-            );
+            return $user->full_name
+                ?: trim(
+                    ($user->nombre ?? '') . ' ' .
+                        ($user->paterno ?? '') . ' ' .
+                        ($user->materno ?? '')
+                );
         };
 
-        /*
-    |--------------------------------------------------------------------------
-    | 6. Obtener el valor de cada columna
-    |--------------------------------------------------------------------------
-    */
-
         $obtenerValor = function ($item, $key) use ($nombreUsuario) {
+
             return match ($key) {
+
                 'fecha' => $item->fecha
                     ? Carbon::parse($item->fecha)->format('d/m/Y H:i')
                     : '',
@@ -615,15 +666,15 @@ class KardexProductoController extends Controller
 
                 'cantidad_saldo' => (float) ($item->cantidad_saldo ?? 0),
 
+                'cu' => (float) ($item->cu ?? 0),
+
                 'precio' => (float) ($item->precio ?? 0),
+
+                'costo_salida' => (float) ($item->costo_salida ?? 0),
 
                 'monto_ingreso' => (float) ($item->monto_ingreso ?? 0),
 
                 'monto_salida' => (float) ($item->monto_salida ?? 0),
-
-                'cu' => (float) ($item->cu ?? 0),
-
-                'costo_salida' => (float) ($item->costo_salida ?? 0),
 
                 'ganancia_bruta' => (float) ($item->ganancia_bruta ?? 0),
 
@@ -643,32 +694,53 @@ class KardexProductoController extends Controller
             'ganancia_bruta',
         ];
 
+        $obtenerTotal = function ($key) use (
+            $totalIngresos,
+            $totalSalidas,
+            $costoSalidas,
+            $montoIngresos,
+            $montoSalidas,
+            $gananciaBruta
+        ) {
+            return match ($key) {
+                'cantidad_ingreso' => $totalIngresos,
+                'cantidad_salida' => $totalSalidas,
+                'costo_salida' => $costoSalidas,
+                'monto_ingreso' => $montoIngresos,
+                'monto_salida' => $montoSalidas,
+                'ganancia_bruta' => $gananciaBruta,
+                default => null,
+            };
+        };
+
         $nombreArchivo = 'kardex_' . now()->format('Ymd_His');
 
         /*
     |--------------------------------------------------------------------------
-    | 7. Generar PDF
+    | 9. Generar PDF
     |--------------------------------------------------------------------------
     */
+
 
         if ($formato === 'pdf') {
 
             $pdf = new \TCPDF('L', 'mm', 'A3', true, 'UTF-8', false);
 
             $pdf->SetCreator($nombreSistema);
-            $pdf->SetAuthor($nombreSistema);
-            $pdf->SetTitle('Reporte de movimientos de inventario');
-            $pdf->SetSubject('Kardex de productos');
+            $pdf->SetAuthor($generadoPor);
+            $pdf->SetTitle('Reporte de Kardex de productos');
 
-            $pdf->SetMargins(8, 10, 8);
-            $pdf->SetHeaderMargin(5);
-            $pdf->SetFooterMargin(5);
-            $pdf->SetAutoPageBreak(true, 10);
+            $pdf->SetMargins(5, 8, 5);
+            $pdf->SetHeaderMargin(0);
+            $pdf->SetFooterMargin(0);
+
+            $pdf->SetAutoPageBreak(true, 8);
 
             $pdf->setPrintHeader(false);
             $pdf->setPrintFooter(false);
 
-            $pdf->SetFont('helvetica', '', 8);
+            $pdf->SetFont('helvetica', '', 7);
+
             $pdf->AddPage();
 
             $numero = fn($valor) => number_format(
@@ -684,86 +756,250 @@ class KardexProductoController extends Controller
                 'UTF-8'
             );
 
+            /*
+    /*
+|--------------------------------------------------------------------------
+| 1. Calcular anchos dinámicos de columnas
+|--------------------------------------------------------------------------
+*/
+
+            $margenes = $pdf->getMargins();
+
+            $anchoDisponible = $pdf->getPageWidth()
+                - $margenes['left']
+                - $margenes['right'];
+
+            // Pesos relativos de cada columna.
+            $pesos = [
+                'nro'               => 4,
+                'fecha'             => 10,
+                'usuario'           => 13,
+                'almacen'           => 13,
+                'codigo'            => 9,
+                'producto'          => 20,
+                'tipo_registro'     => 12,
+                'detalle'           => 22,
+                'cantidad_ingreso'  => 9,
+                'cantidad_salida'   => 9,
+                'cantidad_saldo'    => 9,
+                'cu'                => 10,
+                'precio'            => 10,
+                'costo_salida'      => 10,
+                'monto_ingreso'     => 11,
+                'monto_salida'      => 11,
+                'ganancia_bruta'    => 11,
+            ];
+
+            // La columna NRO. siempre se muestra.
+            $clavesTodas = array_merge(
+                ['nro'],
+                array_keys($columnas)
+            );
+
+            // Obtener únicamente los pesos de las columnas visibles.
+            $pesosVisibles = [];
+
+            foreach ($clavesTodas as $key) {
+                $pesosVisibles[$key] = $pesos[$key] ?? 10;
+            }
+
+            $pesoTotal = array_sum($pesosVisibles);
+
+            // Convertir los pesos a porcentajes.
+            $anchosPorcentaje = [];
+
+            foreach ($pesosVisibles as $key => $peso) {
+                $anchosPorcentaje[$key] = ($peso / $pesoTotal) * 100;
+            }
+
+            // Corregir la diferencia decimal para que la suma sea exactamente 100%.
+            $diferencia = 100 - array_sum($anchosPorcentaje);
+
+            $ultimaColumna = array_key_last($anchosPorcentaje);
+
+            if ($ultimaColumna !== null) {
+                $anchosPorcentaje[$ultimaColumna] += $diferencia;
+            }
+
+            // Formato compatible con TCPDF.
+            $anchoColumna = function ($key) use ($anchosPorcentaje) {
+                return number_format(
+                    $anchosPorcentaje[$key],
+                    4,
+                    '.',
+                    ''
+                ) . '%';
+            };
+            /*
+    |--------------------------------------------------------------------------
+    | 2. Estilos y encabezado general
+    |--------------------------------------------------------------------------
+    */
+
             $html = '
-<table border="1" cellpadding="5">
-    <tr style="background-color:#eeeeee;">
-        <td width="20%"><b>TOTAL INGRESOS</b></td>
-        <td width="20%"><b>TOTAL SALIDAS</b></td>
-        <td width="20%"><b>COSTO INVENTARIO</b></td>
-        <td width="20%"><b>MONTO VENTAS</b></td>
-        <td width="20%"><b>GANANCIA BRUTA</b></td>
-    </tr>
-    <tr>
-        <td>' . $numero($totalIngresos) . '</td>
-        <td>' . $numero($totalSalidas) . '</td>
-        <td>' . $numero($costoSalidas) . '</td>
-        <td>' . $numero($montoSalidas) . '</td>
-        <td>' . $numero($gananciaBruta) . '</td>
-    </tr>
-</table>
-<br><br>
+    <style>
+        .titulo {
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .subtitulo {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .informacion {
+            font-size: 8px;
+        }
+
+        .resumen {
+            font-size: 8px;
+        }
+    </style>
+
+    <table cellpadding="3">
+        <tr>
+            <td align="center">
+                <span class="titulo">'
+                . $texto(strtoupper($nombreSistema)) .
+                '</span>
+            </td>
+        </tr>
+        <tr>
+            <td align="center">
+                <span class="subtitulo">
+                    REPORTE DE KARDEX DE PRODUCTOS
+                </span>
+            </td>
+        </tr>
+    </table>
+
+    <br>
+
+    <table border="1" cellpadding="4" class="informacion">
+        <tr>
+            <td width="50%">
+                <b>PERIODO:</b> '
+                . $texto($filtrosAplicados['PERIODO']) . '
+            </td>
+            <td width="50%">
+                <b>GENERADO:</b> '
+                . $texto($fechaGeneracion) . '
+            </td>
+        </tr>
+        <tr>
+            <td width="50%">
+                <b>ALMACÉN:</b> '
+                . $texto($filtrosAplicados['ALMACÉN']) . '
+            </td>
+            <td width="50%">
+                <b>PRODUCTO:</b> '
+                . $texto($filtrosAplicados['PRODUCTO']) . '
+            </td>
+        </tr>
+        <tr>
+            <td width="50%">
+                <b>USUARIO DE MOVIMIENTOS:</b> '
+                . $texto($filtrosAplicados['USUARIO DE MOVIMIENTOS']) . '
+            </td>
+            <td width="50%">
+                <b>GENERADO POR:</b> '
+                . $texto($generadoPor) . '
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <b>BÚSQUEDA:</b> '
+                . $texto($filtrosAplicados['BÚSQUEDA']) . '
+            </td>
+        </tr>
+    </table>
+
+    <br>
+
+    <table border="1" cellpadding="5" class="resumen">
+        <tr style="background-color:#eeeeee;">
+            <td width="20%"><b>TOTAL INGRESOS</b></td>
+            <td width="20%"><b>TOTAL SALIDAS</b></td>
+            <td width="20%"><b>COSTO INVENTARIO</b></td>
+            <td width="20%"><b>MONTO VENTAS</b></td>
+            <td width="20%"><b>GANANCIA BRUTA</b></td>
+        </tr>
+        <tr>
+            <td>' . $numero($totalIngresos) . '</td>
+            <td>' . $numero($totalSalidas) . '</td>
+            <td>' . $numero($costoSalidas) . '</td>
+            <td>' . $numero($montoSalidas) . '</td>
+            <td>' . $numero($gananciaBruta) . '</td>
+        </tr>
+    </table>
+
+    <br>
+    ';
+            /*
+|--------------------------------------------------------------------------
+| 3. Construir tabla con anchos fijos
+|--------------------------------------------------------------------------
+*/
+
+
+            $html .= '
+<table
+    border="1"
+    cellpadding="3"
+    cellspacing="0"
+    width="100%"
+    style="border-collapse: collapse;"
+>
+    <thead>
+        <tr style="background-color:#343a40;color:#ffffff;">
+            <th
+                width="' . $anchoColumna('nro') . '"
+                align="center"
+                valign="middle"
+            >
+                <b>NRO.</b>
+            </th>
+';
+
+            foreach ($columnas as $key => $titulo) {
+                $html .= '
+            <th
+                width="' . $anchoColumna($key) . '"
+                align="center"
+                valign="middle"
+            >
+                <b>' . $texto($titulo) . '</b>
+            </th>
+';
+            }
+
+            $html .= '
+        </tr>
+    </thead>
+    <tbody>
 ';
 
             /*
-         * NRO. siempre ocupa el primer lugar.
-         * El resto de columnas conserva el orden seleccionado.
-         */
-
-            $proporcionesDisponibles = [
-                'fecha' => 9,
-                'usuario' => 11,
-                'almacen' => 10,
-                'codigo' => 7,
-                'producto' => 12,
-                'tipo_registro' => 12,
-                'detalle' => 16,
-                'cantidad_ingreso' => 7,
-                'cantidad_salida' => 7,
-                'cantidad_saldo' => 7,
-                'precio' => 7,
-                'monto_ingreso' => 9,
-                'monto_salida' => 9,
-            ];
-
-            $pesoTotal = 5;
-
-            foreach (array_keys($columnas) as $key) {
-                $pesoTotal += $proporcionesDisponibles[$key] ?? 8;
-            }
-
-            $anchoNro = 5;
-            $anchoRestante = 100 - $anchoNro;
-
-            $html .= '
-            <table border="1" cellpadding="3">
-                <thead>
-                    <tr style="background-color:#dddddd;font-weight:bold;">
-                        <th width="' . $anchoNro . '%" align="center">NRO.</th>
-        ';
-
-            foreach ($columnas as $key => $titulo) {
-                $peso = $proporcionesDisponibles[$key] ?? 8;
-                $ancho = ($peso / ($pesoTotal - 5)) * $anchoRestante;
-
-                $html .= '
-                <th width="' . $ancho . '%" align="center">
-                    ' . $texto($titulo) . '
-                </th>
-            ';
-            }
-
-            $html .= '
-                    </tr>
-                </thead>
-                <tbody>
-        ';
+|--------------------------------------------------------------------------
+| 4. Datos del Kardex
+|--------------------------------------------------------------------------
+*/
 
             foreach ($kardex as $index => $item) {
 
                 $html .= '
-                <tr>
-                    <td align="center">' . ($index + 1) . '</td>
-            ';
+        <tr>
+            <td
+                width="' . $anchoColumna('nro') . '"
+                align="center"
+                valign="middle"
+            >
+                ' . ($index + 1) . '
+            </td>
+';
 
                 foreach (array_keys($columnas) as $key) {
 
@@ -778,69 +1014,105 @@ class KardexProductoController extends Controller
                     }
 
                     $html .= '
-                    <td align="' . $alineacion . '">
-                        ' . $valor . '
-                    </td>
-                ';
+            <td
+                width="' . $anchoColumna($key) . '"
+                align="' . $alineacion . '"
+                valign="middle"
+            >
+                ' . $valor . '
+            </td>
+';
                 }
 
-                $html .= '</tr>';
+                $html .= '
+        </tr>
+';
             }
 
+
             /*
-         * Fila de totales.
-         */
+|--------------------------------------------------------------------------
+| 5. Fila de totales
+|--------------------------------------------------------------------------
+*/
 
             $html .= '
-            <tr style="background-color:#eeeeee;font-weight:bold;">
-                <td align="center">-</td>
-        ';
+        <tr style="background-color:#eeeeee;font-weight:bold;">
+            <td
+                width="' . $anchoColumna('nro') . '"
+                align="center"
+                valign="middle"
+            >
+                -
+            </td>
+';
 
             foreach (array_keys($columnas) as $key) {
 
-                $costoSalida = $costoSalidas;
+                $total = $obtenerTotal($key);
 
-                $total = match ($key) {
-                    'cantidad_ingreso' => $totalIngresos,
-                    'cantidad_salida' => $totalSalidas,
-                    'costo_salida' => $costoSalida,
-                    'monto_ingreso' => $montoIngresos,
-                    'monto_salida' => $montoSalidas,
-                    'ganancia_bruta' => $gananciaBruta,
-                    default => '',
-                };
-
-                $alineacion = in_array($key, $columnasNumericas, true)
+                $alineacion = in_array(
+                    $key,
+                    $columnasNumericas,
+                    true
+                )
                     ? 'right'
                     : 'left';
 
-                $valor = $total !== ''
+                $valor = $total !== null
                     ? $numero($total)
                     : '';
 
                 $html .= '
-                <td align="' . $alineacion . '">
-                    <b>' . $valor . '</b>
-                </td>
-            ';
+            <td
+                width="' . $anchoColumna($key) . '"
+                align="' . $alineacion . '"
+                valign="middle"
+            >
+                <b>' . $valor . '</b>
+            </td>
+';
             }
 
             $html .= '
-            </tr>
-            </tbody>
-            </table>
-        ';
+        </tr>
+    </tbody>
+</table>
+';
+            /*
+    |--------------------------------------------------------------------------
+    | 6. Saldo final
+    |--------------------------------------------------------------------------
+    */
 
             if ($saldoFinal !== null) {
+
                 $html .= '
-                <br><br>
-                <b>Saldo final:</b> ' . $numero($saldoFinal) . '
-            ';
+            <br>
+            <b>SALDO FINAL:</b> '
+                    . $numero($saldoFinal) . '
+        ';
             }
 
-            $pdf->writeHTML($html, true, false, true, false, '');
+            /*
+    |--------------------------------------------------------------------------
+    | 7. Generar PDF
+    |--------------------------------------------------------------------------
+    */
 
-            $contenido = $pdf->Output($nombreArchivo . '.pdf', 'S');
+            $pdf->writeHTML(
+                $html,
+                true,
+                false,
+                true,
+                false,
+                ''
+            );
+
+            $contenido = $pdf->Output(
+                $nombreArchivo . '.pdf',
+                'S'
+            );
 
             return response($contenido, 200, [
                 'Content-Type' => 'application/pdf',
@@ -848,15 +1120,17 @@ class KardexProductoController extends Controller
             ]);
         }
 
+
         /*
     |--------------------------------------------------------------------------
-    | 8. Generar Excel
+    | 10. Generar Excel
     |--------------------------------------------------------------------------
     */
 
         $spreadsheet = new Spreadsheet();
 
         $sheet = $spreadsheet->getActiveSheet();
+
         $sheet->setTitle('Kardex');
 
         $ultimaColumna = Coordinate::stringFromColumnIndex(
@@ -864,56 +1138,95 @@ class KardexProductoController extends Controller
         );
 
         /*
-     * Encabezado general.
-     */
+    |--------------------------------------------------------------------------
+    | Encabezado general
+    |--------------------------------------------------------------------------
+    */
 
         $sheet->mergeCells("A1:{$ultimaColumna}1");
-        $sheet->setCellValue('A1', strtoupper($nombreSistema));
+
+        $sheet->setCellValue(
+            'A1',
+            strtoupper($nombreSistema)
+        );
 
         $sheet->mergeCells("A2:{$ultimaColumna}2");
+
         $sheet->setCellValue(
             'A2',
-            'REPORTE DE MOVIMIENTOS DE INVENTARIO'
+            'REPORTE DE KARDEX DE PRODUCTOS'
         );
 
         $sheet->mergeCells("A3:{$ultimaColumna}3");
+
         $sheet->setCellValue(
             'A3',
-            'Periodo: ' . $periodo .
-                ' | Generado: ' . now()->format('d/m/Y H:i:s')
+            'Generado por: ' . $generadoPor .
+                ' | Fecha: ' . $fechaGeneracion
         );
 
         /*
-     * Resumen.
-     */
+    |--------------------------------------------------------------------------
+    | Filtros aplicados
+    |--------------------------------------------------------------------------
+    */
 
-        $sheet->setCellValue('A4', 'TOTAL INGRESOS');
-        $sheet->setCellValue('B4', $totalIngresos);
+        $sheet->setCellValue('A5', 'PERIODO:');
+        $sheet->setCellValue('B5', $filtrosAplicados['PERIODO']);
 
-        $sheet->setCellValue('C4', 'TOTAL SALIDAS');
-        $sheet->setCellValue('D4', $totalSalidas);
+        $sheet->setCellValue('A6', 'ALMACÉN:');
+        $sheet->setCellValue('B6', $filtrosAplicados['ALMACÉN']);
 
-        $sheet->setCellValue('E4', 'COSTO INVENTARIO');
-        $sheet->setCellValue('F4', $costoSalidas);
+        $sheet->setCellValue('A7', 'PRODUCTO:');
+        $sheet->setCellValue('B7', $filtrosAplicados['PRODUCTO']);
 
-        $sheet->setCellValue('G4', 'MONTO VENTAS');
-        $sheet->setCellValue('H4', $montoSalidas);
+        $sheet->setCellValue('A8', 'USUARIO MOVIMIENTOS:');
+        $sheet->setCellValue('B8', $filtrosAplicados['USUARIO DE MOVIMIENTOS']);
 
-        $sheet->setCellValue('I4', 'GANANCIA BRUTA');
-        $sheet->setCellValue('J4', $gananciaBruta);
+        $sheet->setCellValue('A9', 'BÚSQUEDA:');
+        $sheet->setCellValue('B9', $filtrosAplicados['BÚSQUEDA']);
+
         /*
-     * Encabezados dinámicos.
-     */
+    |--------------------------------------------------------------------------
+    | Resumen
+    |--------------------------------------------------------------------------
+    */
+
+        $sheet->setCellValue('D5', 'RESUMEN DEL REPORTE');
+
+        $sheet->setCellValue('D6', 'TOTAL INGRESOS');
+        $sheet->setCellValue('E6', $totalIngresos);
+
+        $sheet->setCellValue('D7', 'TOTAL SALIDAS');
+        $sheet->setCellValue('E7', $totalSalidas);
+
+        $sheet->setCellValue('D8', 'COSTO INVENTARIO');
+        $sheet->setCellValue('E8', $costoSalidas);
+
+        $sheet->setCellValue('D9', 'MONTO VENTAS');
+        $sheet->setCellValue('E9', $montoSalidas);
+
+        $sheet->setCellValue('D10', 'GANANCIA BRUTA');
+        $sheet->setCellValue('E10', $gananciaBruta);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Encabezados dinámicos
+    |--------------------------------------------------------------------------
+    */
+
+        $filaEncabezado = 17;
 
         $encabezados = array_merge(
             ['NRO.'],
             array_values($columnas)
         );
 
-        $filaEncabezado = 6;
-
         foreach ($encabezados as $index => $titulo) {
-            $columnaExcel = Coordinate::stringFromColumnIndex($index + 1);
+
+            $columnaExcel = Coordinate::stringFromColumnIndex(
+                $index + 1
+            );
 
             $sheet->setCellValue(
                 $columnaExcel . $filaEncabezado,
@@ -922,14 +1235,19 @@ class KardexProductoController extends Controller
         }
 
         /*
-     * Filas de datos.
-     */
+    |--------------------------------------------------------------------------
+    | Filas de datos
+    |--------------------------------------------------------------------------
+    */
 
         $fila = $filaEncabezado + 1;
 
         foreach ($kardex as $index => $item) {
 
-            $sheet->setCellValue('A' . $fila, $index + 1);
+            $sheet->setCellValue(
+                'A' . $fila,
+                $index + 1
+            );
 
             $columnaIndex = 2;
 
@@ -955,46 +1273,115 @@ class KardexProductoController extends Controller
         $ultimaFilaDatos = $fila - 1;
 
         /*
-     * Estilos generales.
-     */
+    |--------------------------------------------------------------------------
+    | Fila de totales
+    |--------------------------------------------------------------------------
+    */
 
-        $sheet->getStyle("A1:{$ultimaColumna}1")->applyFromArray([
-            'font' => [
-                'bold' => true,
-                'size' => 16,
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-        ]);
+        $filaTotal = $fila;
 
-        $sheet->getStyle("A2:{$ultimaColumna}2")->applyFromArray([
-            'font' => [
-                'bold' => true,
-                'size' => 13,
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-        ]);
+        $sheet->setCellValue(
+            'A' . $filaTotal,
+            'TOTALES'
+        );
 
-        $sheet->getStyle("A3:{$ultimaColumna}3")->applyFromArray([
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-        ]);
+        foreach (array_keys($columnas) as $index => $key) {
 
-        $sheet->getStyle("A4:J4")->applyFromArray([
-            'font' => [
-                'bold' => true,
-            ],
-            'fill' => [
-                'fillType' => Fill::FILL_SOLID,
-                'startColor' => [
-                    'rgb' => 'E8E8E8',
+            $columnaExcel = Coordinate::stringFromColumnIndex(
+                $index + 2
+            );
+
+            $total = $obtenerTotal($key);
+
+            if ($total !== null) {
+
+                $sheet->setCellValue(
+                    $columnaExcel . $filaTotal,
+                    $total
+                );
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Estilos del encabezado
+    |--------------------------------------------------------------------------
+    */
+
+        $sheet->getStyle("A1:{$ultimaColumna}1")
+            ->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'size' => 16,
                 ],
-            ],
-        ]);
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+
+        $sheet->getStyle("A2:{$ultimaColumna}2")
+            ->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'size' => 13,
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+
+        $sheet->getStyle("A3:{$ultimaColumna}3")
+            ->applyFromArray([
+                'font' => [
+                    'italic' => true,
+                    'size' => 10,
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                ],
+            ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Estilos de filtros
+    |--------------------------------------------------------------------------
+    */
+
+        $sheet->getStyle('A5:A9')
+            ->getFont()
+            ->setBold(true);
+
+        $sheet->getStyle('D5:D10')
+            ->getFont()
+            ->setBold(true);
+
+        $sheet->getStyle('D5:E5')
+            ->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'color' => [
+                        'rgb' => 'FFFFFF',
+                    ],
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => [
+                        'rgb' => '343A40',
+                    ],
+                ],
+            ]);
+
+        $sheet->getStyle('E6:E10')
+            ->getNumberFormat()
+            ->setFormatCode('#,##0.00;[Red]-#,##0.00');
+
+        /*
+    |--------------------------------------------------------------------------
+    | Estilos de encabezados dinámicos
+    |--------------------------------------------------------------------------
+    */
 
         $sheet->getStyle(
             "A{$filaEncabezado}:{$ultimaColumna}{$filaEncabezado}"
@@ -1024,78 +1411,178 @@ class KardexProductoController extends Controller
         ]);
 
         /*
-     * Bordes de las filas de datos.
-     */
+    |--------------------------------------------------------------------------
+    | Bordes de las filas de datos
+    |--------------------------------------------------------------------------
+    */
 
         if ($ultimaFilaDatos >= $filaEncabezado + 1) {
 
             $sheet->getStyle(
-                "A" . ($filaEncabezado + 1) . ":{$ultimaColumna}{$ultimaFilaDatos}"
+                'A' . ($filaEncabezado + 1) .
+                    ":{$ultimaColumna}{$ultimaFilaDatos}"
             )->applyFromArray([
                 'borders' => [
                     'allBorders' => [
                         'borderStyle' => Border::BORDER_THIN,
                     ],
                 ],
+                'alignment' => [
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
             ]);
         }
 
         /*
-     * Formato numérico de las columnas.
-     */
+    |--------------------------------------------------------------------------
+    | Formato numérico
+    |--------------------------------------------------------------------------
+    */
 
         foreach (array_keys($columnas) as $index => $key) {
 
-            $columnaExcel = Coordinate::stringFromColumnIndex($index + 2);
+            $columnaExcel = Coordinate::stringFromColumnIndex(
+                $index + 2
+            );
 
             if (in_array($key, $columnasNumericas, true)) {
 
-                if ($ultimaFilaDatos >= $filaEncabezado + 1) {
-                    $sheet->getStyle(
-                        "{$columnaExcel}" . ($filaEncabezado + 1) .
-                            ":{$columnaExcel}{$ultimaFilaDatos}"
-                    )->getNumberFormat()->setFormatCode(
-                        '#,##0.00;[Red]-#,##0.00'
-                    );
+                $rango = $columnaExcel .
+                    ($filaEncabezado + 1) .
+                    ':' .
+                    $columnaExcel .
+                    $filaTotal;
 
-                    $sheet->getStyle(
-                        "{$columnaExcel}" . ($filaEncabezado + 1) .
-                            ":{$columnaExcel}{$ultimaFilaDatos}"
-                    )->getAlignment()->setHorizontal(
-                        Alignment::HORIZONTAL_RIGHT
-                    );
-                }
+                $sheet->getStyle($rango)
+                    ->getNumberFormat()
+                    ->setFormatCode('#,##0.00;[Red]-#,##0.00');
+
+                $sheet->getStyle($rango)
+                    ->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             }
         }
 
         /*
-     * Ajustar ancho de columnas.
-     */
+    |--------------------------------------------------------------------------
+    | Estilo de la fila de totales
+    |--------------------------------------------------------------------------
+    */
 
-        for ($i = 1; $i <= count($columnas) + 1; $i++) {
-
-            $columnaExcel = Coordinate::stringFromColumnIndex($i);
-
-            $sheet->getColumnDimension($columnaExcel)->setAutoSize(true);
-        }
-
-        $sheet->getRowDimension($filaEncabezado)->setRowHeight(30);
+        $sheet->getStyle(
+            "A{$filaTotal}:{$ultimaColumna}{$filaTotal}"
+        )->applyFromArray([
+            'font' => [
+                'bold' => true,
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => [
+                    'rgb' => 'E8E8E8',
+                ],
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                ],
+            ],
+        ]);
 
         /*
-     * Filtros y panel congelado.
-     */
+    |--------------------------------------------------------------------------
+    | Anchos personalizados de columnas
+    |--------------------------------------------------------------------------
+    */
 
-        $sheet->freezePane('A7');
+        $anchosExcel = [
+            'fecha'             => 20,
+            'usuario'           => 25,
+            'almacen'           => 25,
+            'codigo'            => 15,
+            'producto'          => 35,
+            'tipo_registro'     => 20,
+            'detalle'           => 40,
+            'cantidad_ingreso'  => 15,
+            'cantidad_salida'   => 15,
+            'cantidad_saldo'    => 15,
+            'cu'                => 16,
+            'precio'            => 16,
+            'costo_salida'      => 18,
+            'monto_ingreso'     => 18,
+            'monto_salida'      => 18,
+            'ganancia_bruta'    => 18,
+        ];
+
+        $sheet->getColumnDimension('A')->setWidth(8);
+
+        foreach (array_keys($columnas) as $index => $key) {
+
+            $columnaExcel = Coordinate::stringFromColumnIndex(
+                $index + 2
+            );
+
+            $ancho = $anchosExcel[$key] ?? 18;
+
+            $sheet->getColumnDimension($columnaExcel)
+                ->setWidth($ancho);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Ajuste de texto y alineación
+    |--------------------------------------------------------------------------
+    */
+
+        $sheet->getStyle(
+            "A{$filaEncabezado}:{$ultimaColumna}{$filaTotal}"
+        )->getAlignment()->setVertical(
+            Alignment::VERTICAL_CENTER
+        );
+
+        $sheet->getStyle(
+            "A{$filaEncabezado}:{$ultimaColumna}{$filaTotal}"
+        )->getAlignment()->setWrapText(true);
+
+        $sheet->getRowDimension($filaEncabezado)
+            ->setRowHeight(35);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Altura de filas
+    |--------------------------------------------------------------------------
+    */
 
         if ($ultimaFilaDatos >= $filaEncabezado + 1) {
+
+            for (
+                $i = $filaEncabezado + 1;
+                $i <= $ultimaFilaDatos;
+                $i++
+            ) {
+                $sheet->getRowDimension($i)->setRowHeight(25);
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Filtros y panel congelado
+    |--------------------------------------------------------------------------
+    */
+
+        $sheet->freezePane('B18');
+
+        if ($ultimaFilaDatos >= $filaEncabezado + 1) {
+
             $sheet->setAutoFilter(
                 "A{$filaEncabezado}:{$ultimaColumna}{$ultimaFilaDatos}"
             );
         }
 
         /*
-     * Configuración de impresión.
-     */
+    |--------------------------------------------------------------------------
+    | Configuración de impresión
+    |--------------------------------------------------------------------------
+    */
 
         $sheet->getPageSetup()
             ->setOrientation(
@@ -1108,6 +1595,7 @@ class KardexProductoController extends Controller
             );
 
         $sheet->getPageSetup()->setFitToWidth(1);
+
         $sheet->getPageSetup()->setFitToHeight(0);
 
         $sheet->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd(
@@ -1116,17 +1604,34 @@ class KardexProductoController extends Controller
         );
 
         /*
-     * Descargar Excel.
-     */
+    |--------------------------------------------------------------------------
+    | Descargar Excel
+    |--------------------------------------------------------------------------
+    */
 
-        return response()->streamDownload(function () use ($spreadsheet) {
+        /*
+|--------------------------------------------------------------------------
+| Descargar Excel
+|--------------------------------------------------------------------------
+*/
 
-            $writer = new Xlsx($spreadsheet);
-            $writer->save('php://output');
+        $writer = new Xlsx($spreadsheet);
 
-            $spreadsheet->disconnectWorksheets();
-        }, $nombreArchivo . '.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        $tempFile = storage_path(
+            'app/' . $nombreArchivo . '.xlsx'
+        );
+
+        $writer->save($tempFile);
+
+        $spreadsheet->disconnectWorksheets();
+
+        return response()->download(
+            $tempFile,
+            $nombreArchivo . '.xlsx',
+            [
+                'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]
+        )->deleteFileAfterSend(true);
     }
 }
