@@ -198,78 +198,34 @@ class KardexProductoService
 
     // REPORTE INGRESO BRUTO
 
+
     public function obtenerDatosIngresoBrutoProductos(Request $request)
     {
         $categoria_id = $request->categoria_id ?? 'todos';
         $marca_id = $request->marca_id ?? 'todos';
         $unidad_medida_id = $request->unidad_medida_id ?? 'todos';
         $almacen_id = $request->almacen_id ?? 'todos';
+        $fecha_ini = $request->fecha_ini ?? null;
+        $fecha_fin = $request->fecha_fin ?? null;
 
         /*
     |--------------------------------------------------------------------------
-    | Costo de ventas registrado en el Kardex
-    |--------------------------------------------------------------------------
-    |
-    | Cada movimiento de salida por venta se relaciona con VentaDetalle
-    | mediante registro_id y modulo.
-    |
-    */
-        $costosKardex = DB::table('kardex_productos')
-            ->select(
-                'registro_id',
-                DB::raw('SUM(monto_salida) as costo_venta')
-            )
-            ->where('modulo', 'VentaDetalle')
-            ->where('tipo_is', 'EGRESO')
-            ->where('status', 1)
-            ->groupBy('registro_id');
-
-        /*
-    |--------------------------------------------------------------------------
-    | Consulta de ventas agrupadas por producto
+    | Consulta principal desde el Kardex
     |--------------------------------------------------------------------------
     */
 
-        $consulta = DB::table('venta_detalles as vd')
+        $consulta = DB::table('kardex_productos as kp')
+            ->join('venta_detalles as vd', function ($join) {
+                $join->on('vd.id', '=', 'kp.registro_id');
+            })
             ->join('ventas as v', 'v.id', '=', 'vd.venta_id')
-            ->join('productos as p', 'p.id', '=', 'vd.producto_id')
-            ->leftJoinSub(
-                $costosKardex,
-                'kc',
-                function ($join) {
-                    $join->on('kc.registro_id', '=', 'vd.id');
-                }
-            )
-            ->leftJoin(
-                'categorias as c',
-                'c.id',
-                '=',
-                'p.categoria_id'
-            )
-            ->leftJoin(
-                'marcas as m',
-                'm.id',
-                '=',
-                'p.marca_id'
-            )
-            ->leftJoin(
-                'unidad_medidas as um',
-                'um.id',
-                '=',
-                'p.unidad_medida_id'
-            )
-            ->select(
-                'p.id as producto_id',
-                'p.nombre as producto',
-                'c.nombre as categoria',
-                'm.nombre as marca',
-                'um.nombre as unidad_medida',
-                DB::raw('SUM(vd.cantidad) as cantidad_vendida'),
-                DB::raw('SUM(vd.total) as ingreso_bruto'),
-                DB::raw(
-                    'SUM(COALESCE(kc.costo_venta, 0)) as costo_ventas'
-                )
-            )
+            ->join('productos as p', 'p.id', '=', 'kp.producto_id')
+            ->leftJoin('categorias as c', 'c.id', '=', 'p.categoria_id')
+            ->leftJoin('marcas as m', 'm.id', '=', 'p.marca_id')
+            ->leftJoin('unidad_medidas as um', 'um.id', '=', 'p.unidad_medida_id')
+            ->where('kp.modulo', 'VentaDetalle')
+            ->where('kp.tipo_is', 'EGRESO')
+            ->where('kp.status', 1)
             ->where('vd.status', 1);
 
         /*
@@ -287,17 +243,42 @@ class KardexProductoService
         }
 
         if ($unidad_medida_id !== 'todos') {
-            $consulta->where(
-                'p.unidad_medida_id',
-                $unidad_medida_id
-            );
+            $consulta->where('p.unidad_medida_id', $unidad_medida_id);
         }
 
         if ($almacen_id !== 'todos') {
-            $consulta->where('v.almacen_id', $almacen_id);
+            $consulta->where('kp.almacen_id', $almacen_id);
         }
 
+        // Fecha comercial de la venta
+        if ($fecha_ini) {
+            $consulta->whereDate('v.fecha', '>=', $fecha_ini);
+        }
+
+        if ($fecha_fin) {
+            $consulta->whereDate('v.fecha', '<=', $fecha_fin);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Agrupación por producto
+    |--------------------------------------------------------------------------
+    */
+
         $productos = $consulta
+            ->select(
+                'p.id as producto_id',
+                'p.nombre as producto',
+                'c.nombre as categoria',
+                'm.nombre as marca',
+                'um.nombre as unidad_medida',
+
+                DB::raw('SUM(kp.cantidad_salida) as cantidad_vendida'),
+
+                DB::raw('SUM(kp.precio * kp.cantidad_salida) as ingreso_bruto'),
+
+                DB::raw('SUM(kp.cu * kp.cantidad_salida) as costo_ventas')
+            )
             ->groupBy(
                 'p.id',
                 'p.nombre',
@@ -308,14 +289,10 @@ class KardexProductoService
             ->orderBy('p.nombre')
             ->get()
             ->map(function ($producto) {
-                $producto->cantidad_vendida =
-                    (float) $producto->cantidad_vendida;
 
-                $producto->ingreso_bruto =
-                    (float) $producto->ingreso_bruto;
-
-                $producto->costo_ventas =
-                    (float) $producto->costo_ventas;
+                $producto->cantidad_vendida = (float) $producto->cantidad_vendida;
+                $producto->ingreso_bruto = (float) $producto->ingreso_bruto;
+                $producto->costo_ventas = (float) $producto->costo_ventas;
 
                 $producto->utilidad_bruta =
                     $producto->ingreso_bruto - $producto->costo_ventas;
@@ -325,7 +302,7 @@ class KardexProductoService
 
         /*
     |--------------------------------------------------------------------------
-    | Nombre del almacén para el encabezado
+    | Nombre del almacén
     |--------------------------------------------------------------------------
     */
 
@@ -336,7 +313,15 @@ class KardexProductoService
                 ->value('nombre') ?? 'ALMACÉN NO ENCONTRADO';
         }
 
+        /*
+    |--------------------------------------------------------------------------
+    | Resultado
+    |--------------------------------------------------------------------------
+    */
+
         return [
+            'fecha_ini' => $fecha_ini,
+            'fecha_fin' => $fecha_fin,
             'productos' => $productos,
             'nombreAlmacen' => $nombreAlmacen,
             'totales' => [
@@ -347,6 +332,7 @@ class KardexProductoService
             ],
         ];
     }
+
 
 
     public function generarExcelIngresoBrutoProductos(array $datos)
@@ -389,11 +375,29 @@ class KardexProductoService
 
         $hoja->getRowDimension(1)->setRowHeight(30);
 
-        // Almacén.
+        // fechas
+        $rango_fechas = 'Desde el ' .
+            date('d/m/Y', strtotime($datos["fecha_ini"] ?? 'INICIO')) .
+            ' hasta el ' .
+            date('d/m/Y', strtotime($datos["fecha_fin"] ?? 'ACTUAL'));
+
         $hoja->mergeCells('A2:J2');
-        $hoja->setCellValue('A2', 'ALMACÉN: ' . $nombreAlmacen);
+        $hoja->setCellValue('A2', $rango_fechas);
 
         $hoja->getStyle('A2:J2')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 12,
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+            ],
+        ]);
+        // Almacén.
+        $hoja->mergeCells('A3:J3');
+        $hoja->setCellValue('A3', 'ALMACÉN: ' . $nombreAlmacen);
+
+        $hoja->getStyle('A3:J3')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'size' => 12,
@@ -417,7 +421,7 @@ class KardexProductoService
             '% Utilidad',
         ];
 
-        $filaEncabezado = 4;
+        $filaEncabezado = 5;
 
         foreach ($encabezados as $indice => $encabezado) {
             $columna = chr(65 + $indice);
@@ -594,6 +598,14 @@ class KardexProductoService
             1,
             'C'
         );
+        $pdf->SetFont('helvetica', 'B', 10);
+
+        $rango_fechas = 'Desde el ' .
+            date('d/m/Y', strtotime($datos["fecha_ini"] ?? 'INICIO')) .
+            ' hasta el ' .
+            date('d/m/Y', strtotime($datos["fecha_fin"] ?? 'ACTUAL'));
+
+        $pdf->Cell(0, 7, $rango_fechas, 0, 1, 'C');
 
         $pdf->SetFont('helvetica', 'B', 10);
         $pdf->Cell(

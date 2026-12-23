@@ -3187,7 +3187,6 @@ class ReporteController extends Controller
 
         $ingreso_productos = $ingreso_productos->get();
 
-
         $rango_fechas = 'Desde el ' .
             date('d/m/Y', strtotime($fecha_ini)) .
             ' hasta el ' .
