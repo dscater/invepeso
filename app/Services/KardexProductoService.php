@@ -376,10 +376,14 @@ class KardexProductoService
         $hoja->getRowDimension(1)->setRowHeight(30);
 
         // fechas
-        $rango_fechas = 'Desde el ' .
-            date('d/m/Y', strtotime($datos["fecha_ini"] ?? 'INICIO')) .
-            ' hasta el ' .
-            date('d/m/Y', strtotime($datos["fecha_fin"] ?? 'ACTUAL'));
+        if ($datos["fecha_ini"] && $datos["fecha_fin"]) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($datos["fecha_ini"])) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($datos["fecha_fin"]));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
 
         $hoja->mergeCells('A2:J2');
         $hoja->setCellValue('A2', $rango_fechas);

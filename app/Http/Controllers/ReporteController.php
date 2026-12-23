@@ -398,6 +398,15 @@ class ReporteController extends Controller
 
         $clientes = $clientes->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista de Clientes');
@@ -409,6 +418,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTA DE CLIENTES", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
             $pdf->setY(33);
             $alto = 10;
@@ -474,6 +485,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTA DE CLIENTES");
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
@@ -702,6 +718,14 @@ class ReporteController extends Controller
         }
 
         $productos = $productos->get();
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
@@ -714,6 +738,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTA DE PRODUCTOS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
             $pdf->setY(33);
             $alto = 10;
@@ -801,6 +827,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':R' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTA DE PRODUCTOS");
+            $sheet->mergeCells("A" . $fila . ":R" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':R' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':R' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":R" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':R' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':R' . $fila)->applyFromArray($this->titulo);
@@ -1222,8 +1253,6 @@ class ReporteController extends Controller
 
         $productos = $productos->get();
 
-
-
         $kardex_almacens = [];
         foreach ($almacens as $almacen) {
             $kardex_almacens[$almacen->id] = [
@@ -1291,6 +1320,15 @@ class ReporteController extends Controller
             '12' => 'diciembre',
         ];
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Kardex de Productos');
@@ -1306,6 +1344,8 @@ class ReporteController extends Controller
                 $pdf->Cell(0, 5, $almacen->nombre . ' - ' . $almacen->sucursal->nombre, 0, 1, 'C', 0, '', 0, false);
                 $pdf->SetFont('helvetica', 'B', 8);
                 $pdf->Cell(0, 5, $array_dias[date('w')] . ', ' . date('d') . ' de ' . $array_meses[date('m')] . ' de ' . date('Y'), 0, 1, 'C', 0, '', 0, false);
+                $pdf->SetFont('helvetica', 'B', 8);
+                $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
                 $pdf->Cell(0, 5, "(Expresado en bolivianos)", 0, 1, 'C', 0, '', 0, false);
                 $pdf->SetFont('helvetica', 'B', 8);
                 $alto = 10;
@@ -1439,6 +1479,16 @@ class ReporteController extends Controller
 
                 $sheet->mergeCells("A{$fila}:I{$fila}");
                 $sheet->setCellValue("A{$fila}", 'KARDEX DE PRODUCTOS');
+                $sheet->getStyle("A{$fila}:I{$fila}")
+                    ->getAlignment()
+                    ->setHorizontal('center');
+                $sheet->getStyle("A{$fila}:I{$fila}")
+                    ->applyFromArray($estiloTitulo);
+
+                $fila++;
+
+                $sheet->mergeCells("A{$fila}:I{$fila}");
+                $sheet->setCellValue("A{$fila}", $rango_fechas);
                 $sheet->getStyle("A{$fila}:I{$fila}")
                     ->getAlignment()
                     ->setHorizontal('center');
@@ -1803,6 +1853,15 @@ class ReporteController extends Controller
 
         $ingreso_productos = $ingreso_productos->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista de Ordenes de Compra');
@@ -1814,6 +1873,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTADO DE ORDENES DE COMPRA", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -1822,7 +1883,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -1913,6 +1974,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTADO DE ORDENES DE COMPRA");
+            $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':N' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':N' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
@@ -2053,6 +2119,15 @@ class ReporteController extends Controller
 
         $salida_detalles = $salida_detalles->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista de Salida de Productos');
@@ -2061,9 +2136,11 @@ class ReporteController extends Controller
             $pdf->setPrintHeader(false);
             $pdf->setY(13);
             $pdf->SetFont('helvetica', 'B', 12);
-            $pdf->Cell(0, 6, "LISTADO DE SALIDA DE PRODUCTOS", 0, 1, 'C', 0, '', 0, false);
+            $pdf->Cell(0, 6, "LISTADO AJUSTE/BAJAS DE PRODUCTOS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -2072,7 +2149,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -2137,7 +2214,12 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
-            $sheet->setCellValue('A' . $fila, "LISTADO DE SALIDA DE PRODUCTOS");
+            $sheet->setCellValue('A' . $fila, "LISTADO AJUSTE/BAJAS DE PRODUCTOS");
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
@@ -2255,6 +2337,15 @@ class ReporteController extends Controller
 
         $ventas = $ventas->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista de Ventas');
@@ -2266,6 +2357,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTADO DE VENTAS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -2274,7 +2367,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -2371,6 +2464,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTADO DE VENTAS");
+            $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':N' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':N' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
@@ -2556,6 +2654,15 @@ class ReporteController extends Controller
 
         $ventas = $ventas->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Venta Detalles');
@@ -2567,6 +2674,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "VENTAS DETALLES", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -2575,7 +2684,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 7;
             $font_size = 8;
             $font_size2 = 9;
@@ -2710,6 +2819,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "VENTA DETALLES");
+            $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':F' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
@@ -2916,6 +3030,15 @@ class ReporteController extends Controller
 
         $proformas = $proformas->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista de Proformas');
@@ -2927,6 +3050,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTADO DE PROFORMAS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -2935,7 +3060,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -3018,6 +3143,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTADO DE PROFORMAS");
+            $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
@@ -3187,10 +3317,15 @@ class ReporteController extends Controller
 
         $ingreso_productos = $ingreso_productos->get();
 
-        $rango_fechas = 'Desde el ' .
-            date('d/m/Y', strtotime($fecha_ini)) .
-            ' hasta el ' .
-            date('d/m/Y', strtotime($fecha_fin));
+
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
@@ -3576,10 +3711,14 @@ class ReporteController extends Controller
             })
             ->get();
 
-        $rango_fechas = 'Desde el ' .
-            date('d/m/Y', strtotime($fecha_ini)) .
-            ' hasta el ' .
-            date('d/m/Y', strtotime($fecha_fin));
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
 
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
@@ -3936,6 +4075,15 @@ class ReporteController extends Controller
 
         $ingreso_pagos = $ingreso_pagos->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista Pago de Compras');
@@ -3947,6 +4095,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTA PAGO DE COMPRAS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -3955,7 +4105,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(38);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -4027,6 +4177,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTA PAGO DE COMPRAS");
+            $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':G' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
@@ -4144,7 +4299,14 @@ class ReporteController extends Controller
         }
 
         $venta_cobros = $venta_cobros->get();
-
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Lista Cobro de Créditos');
@@ -4156,6 +4318,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "LISTA COBRO DE CRÉDITOS", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -4164,7 +4328,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -4238,6 +4402,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':H' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "LISTA COBRO DE CRÉDITOS");
+            $sheet->mergeCells("A" . $fila . ":H" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':H' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':H' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":H" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':H' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':H' . $fila)->applyFromArray($this->titulo);
@@ -4385,6 +4554,15 @@ class ReporteController extends Controller
 
         $ventas = $ventas->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Ventas a Crédito');
@@ -4396,6 +4574,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "VENTAS A CRÉDITO", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -4404,7 +4584,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -4486,6 +4666,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':I' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "VENTAS A CRÉDITO");
+            $sheet->mergeCells("A" . $fila . ":I" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':I' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':I' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":I" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':I' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':I' . $fila)->applyFromArray($this->titulo);
@@ -4616,6 +4801,15 @@ class ReporteController extends Controller
 
         $ingreso_productos = $ingreso_productos->get();
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Compras a Crédito');
@@ -4627,6 +4821,8 @@ class ReporteController extends Controller
             $pdf->Cell(0, 6, "COMPRAS A CRÉDITO", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
             if ($almacen_id != "todos") {
@@ -4635,7 +4831,7 @@ class ReporteController extends Controller
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
-            $pdf->setY(33);
+            $pdf->setY(35);
             $alto = 10;
             $font_size = 8;
             $font_size2 = 9;
@@ -4719,6 +4915,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "COMPRAS A CRÉDITO");
+            $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
@@ -4861,6 +5062,15 @@ class ReporteController extends Controller
             $user_id
         );
 
+        if ($fecha_ini && $fecha_fin) {
+            $rango_fechas = 'Desde el ' .
+                date('d/m/Y', strtotime($fecha_ini)) .
+                ' hasta el ' .
+                date('d/m/Y', strtotime($fecha_fin));
+        } else {
+            $rango_fechas = 'Desde el INICIO hasta ACTUAL';
+        }
+
         if ($formato == 'pdf') {
             $pdf = new ReporteServiceTcpdf();
             $pdf->SetTitle('Caja');
@@ -4871,6 +5081,8 @@ class ReporteController extends Controller
             $pdf->SetFont('helvetica', 'B', 12);
             $pdf->Cell(0, 6, "MOVIMIENTO DE CAJA", 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 10);
+            $pdf->Cell(0, 5, $rango_fechas, 0, 1, 'C', 0, '', 0, false);
+            $pdf->SetFont('helvetica', 'B', 8);
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
             $ancho = 20;
@@ -4996,6 +5208,11 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $sheet->setCellValue('A' . $fila, "MOVIMIENTO DE CAJA");
+            $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
+            $fila++;
+            $sheet->setCellValue('A' . $fila, $rango_fechas);
             $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
             $sheet->getStyle('A' . $fila . ':J' . $fila)->getAlignment()->setHorizontal('center');
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
