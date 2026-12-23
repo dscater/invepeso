@@ -104,7 +104,7 @@ class ProductoSucursalService
         $stockQuery = DB::table('producto_sucursals')
             ->select(
                 'producto_id',
-                DB::raw('COALESCE(SUM(stock_actual), 0) as stock_total')
+                DB::raw('ROUND(COALESCE(SUM(stock_actual), 0), 2) as stock_total')
             )
             ->when(
                 !empty($almacen_id) && $almacen_id !== 'todos',
