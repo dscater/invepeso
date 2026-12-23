@@ -925,7 +925,7 @@ class ReporteController extends Controller
 
         $stockSubquery = DB::table('producto_sucursals')
             ->select('producto_id')
-            ->selectRaw('SUM(stock_actual) AS stock_total')
+            ->selectRaw('ROUND(COALESCE(SUM(stock_actual), 0), 2) as stock_total')
             ->when(
                 !empty($almacen_id) && $almacen_id != 'todos',
                 function ($query) use ($almacen_id) {
